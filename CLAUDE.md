@@ -15,11 +15,11 @@ Burmelin's public website at burmelin.com: the shops' online presence, with onli
 - Hosted on **Netlify**. Pages are plain HTML files at the top of the repo, with no build step.
 - Netlify publishes automatically when `main` changes.
 - The repo is **public** on GitHub. Anyone can read every file and every old commit.
-- Server code lives in `netlify/functions/`. Most pages call it at `/.netlify/functions/<name>`; `admin.html` uses the shorter `/api/<name>`, which `netlify.toml` redirects to the same place.
+- Server code lives in `netlify/functions/`. Most pages call it at `/.netlify/functions/<name>`; `admin.html` uses the shorter `/api/<name>`, which `netlify.toml` redirects to the same place. Checkout and WhatsApp orders are the exception: `create-checkout.mjs` and `save-order.mjs` use Netlify's newer function format so they can carry a rate limit (10 a minute per visitor), and pages call them at `/order-api/checkout` and `/order-api/whatsapp`. The free Netlify plan allows only 2 rate-limit rules.
 - Products, orders and subscribers are stored in **Supabase**. The tables are defined in `supabase-schema.sql`.
 - `get-products.js` gives the pages the product list.
-- **Stripe** takes payments: `create-checkout.js` starts one and saves the order, and `stripe-webhook.js` marks the order paid (or failed) and sends the emails. `get-session.js` shows the order on the success page.
-- `save-order.js` records orders placed through WhatsApp, not Stripe.
+- **Stripe** takes payments: `create-checkout.mjs` starts one and saves the order, and `stripe-webhook.js` marks the order paid (or failed) and sends the emails. `get-session.js` shows the order on the success page.
+- `save-order.mjs` records orders placed through WhatsApp, not Stripe.
 - **Resend** sends emails: order emails from `stripe-webhook.js`, and from `subscribe.js` only as a backup (it emails the owner a new signup if the database can't save it).
 - `admin.html` calls `admin-api.js`, which checks the admin password.
 - `sitemap.js` builds the sitemap for search engines (served at `/sitemap.xml`).

@@ -588,7 +588,7 @@ function orderWhatsApp(){
   msg+='Delivery Address:';
   window.open('https://wa.me/66642071080?text='+encodeURIComponent(msg),'_blank');
   const d=new Date().toLocaleString('en-GB',{timeZone:'Asia/Bangkok'});
-  fetch('/.netlify/functions/save-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart})}).catch(()=>{});
+  fetch('/order-api/whatsapp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart})}).catch(()=>{});
 }
 
 // Modal
@@ -721,7 +721,7 @@ async function goToCheckout(){
   btn.disabled=true;
   try{
     // Save order to Supabase before redirecting (best-effort)
-    const res=await fetch('/.netlify/functions/create-checkout',{
+    const res=await fetch('/order-api/checkout',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({items:cart})
