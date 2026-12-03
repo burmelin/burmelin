@@ -1,5 +1,5 @@
-const https  = require('https');
-const crypto = require('crypto');
+import https  from 'node:https';
+import crypto from 'node:crypto';
 
 // Creates the Stripe Checkout session AND the order row, both from data the
 // server trusts.
@@ -186,7 +186,7 @@ function resolveCart(items, products) {
   return { lines };
 }
 
-exports.handler = async (event) => {
+async function handler(event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
   }
@@ -233,11 +233,15 @@ exports.handler = async (event) => {
 
   // The order row is written here, server side, with the database prices,
   // so it exists for every checkout no matter which page started it.
-  const orderId = 'ORD-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex');
+  // A Stripe test key means this is a Netlify preview, which still writes to
+  // the live orders table. Label those rows so they are never mistaken for
+  // real orders.
+  const isTest  = secretKey.startsWith('sk_test_');
+  const orderId = (isTest ? 'TEST-ORD-' : 'ORD-') + Date.now() + '-' + crypto.randomBytes(3).toString('hex');
   try {
     await supabase(sbUrl + '/rest/v1/orders', sbService, 'POST', JSON.stringify({
       order_id:      orderId,
-      customer_name: 'Stripe Checkout',
+      customer_name: isTest ? 'TEST checkout (preview)' : 'Stripe Checkout',
       items:         lines,
       total,
       status:        'Pending',
@@ -299,7 +303,34 @@ exports.handler = async (event) => {
     console.error('Checkout error:', err.message);
     return json(502, { error: 'Could not start checkout. Please try again.' });
   }
+}
+
+// ── NETLIFY ENTRY POINT ───────────────────────────────────────────────
+//
+// Netlify's newer function format, so the function can carry a rate limit.
+// The page calls it at the path below; the old /.netlify/functions/ address
+// stops answering once a function has its own path.
+//
+// Rate limit: 10 requests a minute from one visitor. A real customer clicks
+// "Checkout" once or twice; a bot trying to flood the orders list or the
+// Stripe account gets "429 Too Many Requests" from Netlify before this code
+// even runs.
+export default async (req) => {
+  const url = new URL(req.url);
+  const res = await handler({
+    httpMethod: req.method,
+    headers: Object.fromEntries(req.headers),
+    body: await req.text(),
+    isBase64Encoded: false,
+    queryStringParameters: Object.fromEntries(url.searchParams),
+  });
+  return new Response(res.body ?? '', { status: res.statusCode, headers: res.headers });
+};
+
+export const config = {
+  path: '/order-api/checkout',
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ['ip', 'domain'] },
 };
 
 // Exposed for local tests only.
-exports._resolveCart = resolveCart;
+export { resolveCart as _resolveCart, handler as _handler };

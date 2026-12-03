@@ -34,17 +34,48 @@ function post(hostname, path, headers, bodyStr) {
   });
 }
 
+// ── SIGNUP THROTTLE ───────────────────────────────────────────────────
+//
+// At most 5 signups per visitor every 10 minutes, so a bot cannot pour
+// thousands of fake addresses into the list. The counter lives in this
+// function's memory, so it slows a flood rather than making one impossible.
+// Before the first newsletter is sent, add a "confirm your email" step:
+// that is the real protection against fake signups.
+const SIGNUP_LIMIT     = 5;
+const SIGNUP_WINDOW_MS = 10 * 60 * 1000;
+const signups          = new Map();   // ip -> [timestamps]
+
+function clientIp(event) {
+  const h = event.headers || {};
+  return h['x-nf-client-connection-ip'] ||
+         String(h['x-forwarded-for'] || '').split(',')[0].trim() ||
+         'unknown';
+}
+
+function tooMany(ip) {
+  const now    = Date.now();
+  const recent = (signups.get(ip) || []).filter(t => now - t < SIGNUP_WINDOW_MS);
+  if (recent.length >= SIGNUP_LIMIT) { signups.set(ip, recent); return true; }
+  recent.push(now);
+  signups.set(ip, recent);
+  if (signups.size > 5000) signups.clear();
+  return false;
+}
+
 async function saveToDb(email) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
   if (!url || !key) return false;
   const u = new URL(url + '/rest/v1/subscribers?on_conflict=email');
+  // A Stripe test key means a Netlify preview, which still writes to the
+  // live list; mark those rows so they can be told apart.
+  const isTest = String(process.env.STRIPE_SECRET_KEY || '').startsWith('sk_test_');
   const res = await post(u.hostname, u.pathname + u.search, {
     'apikey': key,
     'Authorization': 'Bearer ' + key,
     // Signing up twice is fine: the second time changes nothing.
     'Prefer': 'resolution=ignore-duplicates,return=minimal',
-  }, JSON.stringify({ email, source: 'website' }));
+  }, JSON.stringify({ email, source: isTest ? 'preview-test' : 'website' }));
   if (res.status >= 200 && res.status < 300) return true;
   console.error('subscribe: database insert failed', res.status, res.body.slice(0, 200));
   return false;
@@ -74,6 +105,9 @@ exports.handler = async (event) => {
   }
   email = String(email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return json(400, { error: 'Please enter a valid email address.' });
+  if (tooMany(clientIp(event))) {
+    return json(429, { error: 'Too many signups from this connection. Please try again later.' });
+  }
 
   try {
     if (await saveToDb(email)) return json(200, { ok: true });
