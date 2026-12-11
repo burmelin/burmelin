@@ -5,7 +5,7 @@ const https = require('https');
 // Served through a redirect in netlify.toml. Env: SUPABASE_URL, SUPABASE_ANON_KEY.
 
 const SITE = 'https://burmelin.com';
-const PAGES = ['', 'products.html', 'about.html', 'stores.html',
+const PAGES = ['', 'products.html', 'about.html', 'linen-story.html', 'stores.html',
   'privacy.html', 'terms.html'];
 
 function getJson(url, key) {
