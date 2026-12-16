@@ -147,6 +147,8 @@ button{cursor:pointer;font-family:inherit}
 .modal-name{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;color:var(--ink);margin-bottom:6px;line-height:1.1}
 .modal-price{font-size:24px;font-weight:700;color:var(--ink);margin-bottom:18px}
 .modal-desc{font-size:13px;color:var(--muted);line-height:1.75;margin-bottom:22px;flex:1}
+.modal-fabric{font-size:13px;color:var(--ink);margin:-12px 0 22px;letter-spacing:.02em}
+.modal-fabric strong{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.12em;color:var(--muted);margin-right:6px}
 .modal-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
 .modal-colors{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .modal-swatch{width:26px;height:26px;border-radius:50%;border:2.5px solid white;outline:1.5px solid rgba(0,0,0,.18);cursor:pointer;transition:outline-color .2s,transform .2s}
@@ -360,6 +362,7 @@ src="https://www.facebook.com/tr?id=1016610101191905&ev=PageView&noscript=1"
         <h2 id="modalName" class="modal-name"></h2>
         <div id="modalPrice" class="modal-price"></div>
         <p id="modalDesc" class="modal-desc"></p>
+        <p id="modalFabric" class="modal-fabric" style="display:none"><strong>Fabric</strong><span id="modalFabricText"></span></p>
         <div class="modal-label">Color — <span id="modalColorName" style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)"></span></div>
         <div class="modal-colors" id="modalColors"></div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
@@ -612,6 +615,8 @@ function openModal(index){
   document.getElementById('modalName').textContent=p.name;
   document.getElementById('modalPrice').textContent='฿'+p.price.toLocaleString();
   document.getElementById('modalDesc').textContent=p.description||p.desc||'';
+  document.getElementById('modalFabricText').textContent=p.fabric||'';
+  document.getElementById('modalFabric').style.display=p.fabric?'':'none';
   const nameEl=document.getElementById('modalColorName');
   if(nameEl)nameEl.textContent=startC?(startC.name+(startC.colorNo?' (No. '+startC.colorNo+')':'')):'';
   const colorsEl=document.getElementById('modalColors');
