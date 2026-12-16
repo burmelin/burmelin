@@ -80,3 +80,45 @@
   to = "https://res.cloudinary.com/dtpvflgt1/image/upload/c_crop,x_634,y_0,w_3359,h_3359/c_scale,w_180/b_white,f_jpg,q_95/v1773996384/LOGO_q2howi.jpg"
   status = 200
   force = true
+
+# Icons for the installable admin app (admin.webmanifest). Same logo crop as
+# above, as PNG because Android and iPhone home screens expect PNG. The
+# maskable one has extra white margin so Android can trim it to a circle or
+# rounded square without cutting the logo.
+[[redirects]]
+  from = "/admin-icon-192.png"
+  to = "https://res.cloudinary.com/dtpvflgt1/image/upload/c_crop,x_634,y_0,w_3359,h_3359/c_scale,w_192/b_white,f_png/v1773996384/LOGO_q2howi.jpg"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-icon-512.png"
+  to = "https://res.cloudinary.com/dtpvflgt1/image/upload/c_crop,x_634,y_0,w_3359,h_3359/c_scale,w_512/b_white,f_png/v1773996384/LOGO_q2howi.jpg"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-icon-maskable-512.png"
+  to = "https://res.cloudinary.com/dtpvflgt1/image/upload/c_crop,x_634,y_0,w_3359,h_3359/c_scale,w_340/c_pad,w_512,h_512,b_white/f_png/v1773996384/LOGO_q2howi.jpg"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-apple-touch-icon.png"
+  to = "https://res.cloudinary.com/dtpvflgt1/image/upload/c_crop,x_634,y_0,w_3359,h_3359/c_scale,w_180/b_white,f_png/v1773996384/LOGO_q2howi.jpg"
+  status = 200
+  force = true
+
+# Keep the admin app files out of search results, and make sure phones always
+# fetch the latest service worker instead of a stale copy.
+[[headers]]
+  for = "/admin.webmanifest"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Content-Type = "application/manifest+json"
+
+[[headers]]
+  for = "/admin-sw.js"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
