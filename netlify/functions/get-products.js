@@ -46,6 +46,8 @@ function optimiseProduct(p) {
   if (Array.isArray(p.colors)) {
     out.colors = p.colors.map(c => (c && typeof c === 'object') ? { ...c, img: optimise(c.img) } : c);
   }
+  // Extra photos (angles, close-ups, model shots), shared by all colours.
+  out.gallery = Array.isArray(p.gallery) ? p.gallery.filter(u => typeof u === 'string' && u).map(optimise) : [];
   return out;
 }
 

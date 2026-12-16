@@ -75,13 +75,16 @@ button{cursor:pointer;font-family:inherit}
 .product-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
 
 /* GALLERY */
-.gallery{position:sticky;top:90px}
+.gallery{position:sticky;top:90px;min-width:0}
 .gallery-main{aspect-ratio:3/4;background:var(--white);border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--line);margin-bottom:12px}
 .gallery-main img{width:100%;height:100%;object-fit:cover;transition:opacity .3s}
 .gallery-thumbs{display:flex;gap:8px;flex-wrap:wrap}
 .gallery-thumb{width:72px;height:90px;border-radius:var(--r-sm);overflow:hidden;border:2px solid transparent;cursor:pointer;transition:border-color .2s;flex-shrink:0}
 .gallery-thumb.active{border-color:var(--navy)}
 .gallery-thumb img{width:100%;height:100%;object-fit:cover}
+.bg-main-img{width:100%;height:100%;object-fit:cover}
+#galleryThumbs.bg-thumbs{padding:0;flex-wrap:nowrap}
+#galleryThumbs .bg-thumb{width:72px;height:90px;border-radius:var(--r-sm)}
 
 /* PRODUCT INFO */
 .prod-eyebrow{font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:10px}
@@ -274,6 +277,7 @@ src="https://www.facebook.com/tr?id=1016610101191905&ev=PageView&noscript=1"
         <div class="gallery">
           <div class="gallery-main">
             <img id="mainImg" src="" alt="" style="width:100%;height:100%;object-fit:cover"/>
+            <div id="mainGal" style="display:none;width:100%;height:100%"></div>
           </div>
           <div class="gallery-thumbs" id="galleryThumbs"></div>
         </div>
@@ -414,6 +418,7 @@ src="https://www.facebook.com/tr?id=1016610101191905&ev=PageView&noscript=1"
 
 <div class="toast" id="toast"><span id="toastMsg"></span></div>
 
+<script src="/gallery.js"></script>
 <script>
 // No database URL or key here - this page is public. Product data comes
 // from the get-products function, which holds the credentials server side.
@@ -422,6 +427,7 @@ const CAT_LABELS   = {polo:'Polo Shirt',tshirt:'T-Shirt',pants:'Linen Pants',jea
 let product = null;
 let selectedSize  = '';
 let selectedColor = null;
+let mainGal = null;   // swipeable photo gallery, only for products with extra photos
 let cart = [];
 
 // ── INIT ──────────────────────────────────────────────────────────────
@@ -497,7 +503,7 @@ function renderProduct() {
     const cols = (p.colors && p.colors.length) ? p.colors.map(c => c.name) : [''];
     const szs  = (p.sizes && p.sizes.length) ? p.sizes : [''];
     const anyLive = cols.some(c => szs.some(z => isAvailable(p, c, z)));
-    const images = [p.img].concat((p.colors || []).map(c => c && c.img)).filter(Boolean);
+    const images = [p.img].concat((p.colors || []).map(c => c && c.img), Array.isArray(p.gallery) ? p.gallery : []).filter(Boolean);
     const ld = document.createElement('script');
     ld.type = 'application/ld+json';
     ld.textContent = JSON.stringify({
@@ -537,12 +543,25 @@ function renderProduct() {
     document.getElementById('prodFabric').style.display = '';
   }
 
-  // Gallery
+  // Gallery. With extra photos (set in the admin page) the big photo can be
+  // swiped: the chosen colour's photo first, then the shared extra photos.
+  // Without them, the page shows the main photo plus one per colour, as before.
+  const extra = Array.isArray(p.gallery) ? p.gallery.filter(Boolean) : [];
+  if (extra.length && window.BGallery) {
+    const cs = Array.isArray(p.colors) ? p.colors : [];
+    const live = cs.findIndex(c => !colorSoldOut(p, c.name));
+    const start = cs[live === -1 ? 0 : live];
+    document.getElementById('mainImg').style.display = 'none';
+    const box = document.getElementById('mainGal');
+    box.style.display = '';
+    mainGal = BGallery.create(box, { imgClass: 'bg-main-img', thumbsBox: document.getElementById('galleryThumbs'), alt: p.name });
+    mainGal.set(BGallery.photoList((start && start.img) || p.img, extra));
+  }
   const imgs = [];
   if (p.img) imgs.push(p.img);
   if (Array.isArray(p.colors)) p.colors.forEach(c => { if (c.img && !imgs.includes(c.img)) imgs.push(c.img); });
 
-  if (imgs.length) {
+  if (imgs.length && !mainGal) {
     document.getElementById('mainImg').src = imgs[0];
     const thumbs = document.getElementById('galleryThumbs');
     thumbs.innerHTML = imgs.map((src, i) => `
@@ -670,7 +689,9 @@ function selectColor(el, i) {
   selectedColor = c;
   document.getElementById('selectedColorName').textContent = c.name;
 
-  if (c.img) {
+  if (c.img && mainGal) {
+    mainGal.setFirst(c.img);
+  } else if (c.img) {
     document.getElementById('mainImg').src = c.img;
     document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
     const match = Array.from(document.querySelectorAll('.gallery-thumb img')).find(im => im.src.includes(c.img.split('/').pop()));
