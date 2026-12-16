@@ -6,7 +6,7 @@
   node_bundler = "esbuild"
 
 [build.environment]
-  NODE_VERSION = "18"
+  NODE_VERSION = "24"
 
 [[redirects]]
   from = "/sitemap.xml"
@@ -36,6 +36,12 @@
   force = true
 
 [[redirects]]
+  from = "/CLAUDE.md"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
   from = "/package.json"
   to = "/index.html"
   status = 404
@@ -49,6 +55,26 @@
   to = "/index.html"
   status = 404
   force = true
+
+# Browser safety settings for every page.
+#  - frame-ancestors / X-Frame-Options: other sites cannot show our pages
+#    inside a hidden frame to trick people into clicking (clickjacking).
+#  - nosniff: the browser never treats a picture or text file as a script.
+#  - Referrer-Policy: other sites only see "burmelin.com", never the full
+#    address (so a Stripe session id on the success page does not leak).
+#  - Permissions-Policy: no page may ask for the camera, microphone or
+#    location; payment stays allowed for Stripe.
+#  - The CSP is deliberately loose about scripts and images, because the
+#    pages use inline code, Google Analytics, Cloudinary and Google Maps.
+#    It still blocks plugins, base-tag tricks and plain-http loading.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(self \"https://checkout.stripe.com\")"
 
 # Belt and braces alongside the noindex meta tag in admin.html: the header
 # applies even when a crawler does not parse the HTML.

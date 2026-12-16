@@ -1,4 +1,4 @@
-const https = require('https');
+import https from 'node:https';
 
 // Records a WhatsApp order enquiry so it shows in the admin panel.
 //
@@ -62,7 +62,7 @@ function cleanText(v, max) {
   return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max);
 }
 
-exports.handler = async (event) => {
+async function handler(event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
   }
@@ -112,9 +112,12 @@ exports.handler = async (event) => {
     }
     if (!lines.length) return json(400, { error: 'No known products in cart' });
 
+    // A Stripe test key means this is a Netlify preview, which still writes
+    // to the live orders table, so label the row as a test.
+    const isTest = String(process.env.STRIPE_SECRET_KEY || '').startsWith('sk_test_');
     await request(url + '/rest/v1/orders', key, 'POST', JSON.stringify({
-      order_id:      'WA-' + Date.now(),
-      customer_name: 'WhatsApp',
+      order_id:      (isTest ? 'TEST-WA-' : 'WA-') + Date.now(),
+      customer_name: isTest ? 'TEST WhatsApp (preview)' : 'WhatsApp',
       items:         lines,
       total:         lines.reduce((s, l) => s + l.price * l.qty, 0),
       status:        'Pending',
@@ -125,4 +128,23 @@ exports.handler = async (event) => {
     console.error('save-order error:', err.message);
     return json(500, { error: 'Could not save order' });
   }
+}
+
+// ── NETLIFY ENTRY POINT ───────────────────────────────────────────────
+//
+// Newer function format, so it can carry a rate limit: 10 requests a minute
+// from one visitor. Someone tapping "Order on WhatsApp" sends one; a bot
+// trying to fill the orders list gets "429 Too Many Requests" from Netlify.
+export default async (req) => {
+  const res = await handler({
+    httpMethod: req.method,
+    headers: Object.fromEntries(req.headers),
+    body: await req.text(),
+  });
+  return new Response(res.body ?? '', { status: res.statusCode, headers: res.headers });
+};
+
+export const config = {
+  path: '/order-api/whatsapp',
+  rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ['ip', 'domain'] },
 };
