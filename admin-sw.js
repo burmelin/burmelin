@@ -2,7 +2,8 @@
 //
 // It caches NOTHING. Every request goes straight to the network, so product,
 // order and stock data is always fresh and never stored on the phone, and the
-// admin password (kept only in the tab's sessionStorage) never touches it.
+// admin password (kept in the page's sessionStorage, or localStorage if
+// "Keep me signed in" is ticked) never passes through it.
 //
 // Its only job: if the phone is offline when the app is opened, show a short
 // "you're offline" message instead of the browser's error page.

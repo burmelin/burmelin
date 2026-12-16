@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <title>BURMELIN Admin</title>
 <!-- Installable as a home-screen app. Only this page links the manifest and
      registers the service worker, so the shop pages are not affected. -->
@@ -16,226 +16,307 @@
 <meta name="apple-mobile-web-app-title" content="BM Admin"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
 <style>
+/* Phone first. The owner runs the shop from an iPhone, so every screen is
+   laid out for a phone and widens into the desktop layout at 760px.
+   Inputs are 16px on phones: anything smaller makes iPhone zoom in. */
+:root{
+  --bg:#0f0f13;--card:#16161d;--card2:#1c1c25;--line:rgba(255,255,255,.09);
+  --text:#ececf3;--mute:rgba(255,255,255,.58);--faint:rgba(255,255,255,.38);
+  --blue:#0054A5;--blue-hi:#1f6fc4;--link:#7cb4f5;--red:#f87171;--green:#4ade80;--amber:#fbbf24;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  --tabbar:64px;
+}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f13;color:#e8e8f0;min-height:100vh}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-tap-highlight-color:transparent}
+body.locked{overflow:hidden}
 img{max-width:100%;display:block}
-button{cursor:pointer;font-family:inherit}
+button{cursor:pointer;font-family:inherit;touch-action:manipulation}
 input,select,textarea{font-family:inherit}
+.vh{position:absolute!important;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;left:-9999px}
 
 /* LOGIN */
-.login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
-.login-card{background:#16161d;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:48px 40px;width:100%;max-width:380px}
-.login-logo{font-size:22px;font-weight:800;letter-spacing:.18em;color:#fff;text-align:center;margin-bottom:6px;text-transform:uppercase}
-.login-sub{font-size:11px;color:rgba(255,255,255,.28);text-align:center;letter-spacing:.14em;text-transform:uppercase;margin-bottom:36px}
-.field{margin-bottom:16px}
-.field label{display:block;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.38);margin-bottom:8px}
-.field input{width:100%;padding:12px 14px;background:#0f0f13;border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-size:14px;transition:border-color .2s}
-.field input:focus{outline:none;border-color:#0054A5}
-.login-btn{width:100%;padding:13px;background:#0054A5;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;transition:background .2s;margin-top:8px}
-.login-btn:hover{background:#003d7a}
-.login-error{font-size:12px;color:#f87171;text-align:center;margin-top:12px;display:none}
+.login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:calc(24px + var(--st)) 20px calc(24px + var(--sb))}
+.login-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:40px 24px 32px;width:100%;max-width:400px}
+.login-logo{font-size:24px;font-weight:800;letter-spacing:.18em;color:#fff;text-align:center;margin-bottom:6px;text-transform:uppercase}
+.login-sub{font-size:12px;color:var(--faint);text-align:center;letter-spacing:.14em;text-transform:uppercase;margin-bottom:32px}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.pw-wrap{position:relative}
+.pw-wrap input{width:100%;height:54px;padding:0 64px 0 16px;background:var(--bg);border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;font-size:17px}
+.pw-wrap input:focus{outline:none;border-color:var(--blue-hi)}
+.pw-show{position:absolute;right:6px;top:6px;height:42px;padding:0 12px;background:none;border:none;color:var(--link);font-size:14px;font-weight:600}
+.remember{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--mute);margin:4px 0 22px;cursor:pointer;min-height:44px}
+.remember input{width:22px;height:22px;accent-color:var(--blue-hi);flex-shrink:0}
+.login-btn{width:100%;height:54px;background:var(--blue);color:#fff;border:none;border-radius:12px;font-size:17px;font-weight:700}
+.login-btn:active{background:#003d7a}
+.login-btn:disabled{opacity:.6}
+.login-error{font-size:14px;color:var(--red);text-align:center;margin-top:14px;display:none;line-height:1.5}
 .login-error.show{display:block}
 
 /* APP SHELL */
 .app{display:none;min-height:100vh;flex-direction:column}
 .app.visible{display:flex}
+.topbar{background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:var(--st) 8px 0 16px;min-height:calc(56px + var(--st));gap:4px;position:sticky;top:0;z-index:50}
+.topbar-brand{font-size:14px;font-weight:800;letter-spacing:.16em;color:#fff;text-transform:uppercase;flex:1}
+.icon-btn{height:44px;min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:none;border:none;border-radius:10px;color:var(--mute);font-size:14px;font-weight:600}
+.icon-btn:active{background:rgba(255,255,255,.08)}
+.icon-btn.spin svg{animation:spin .8s linear infinite}
+.layout{display:flex;flex:1}
+.sidebar{display:none}
+.content{flex:1;min-width:0;padding:18px 16px calc(var(--tabbar) + var(--sb) + 96px)}
 
-.topbar{height:56px;background:#16161d;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;position:sticky;top:0;z-index:50}
-.topbar-brand{font-size:13px;font-weight:800;letter-spacing:.18em;color:#fff;text-transform:uppercase;flex:1}
-.topbar-logout{padding:7px 14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:rgba(255,255,255,.45);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;transition:all .2s}
-.topbar-logout:hover{color:#fff;border-color:rgba(255,255,255,.25)}
-
-.layout{display:flex;flex:1;overflow:hidden}
-
-.sidebar{width:196px;background:#16161d;border-right:1px solid rgba(255,255,255,.07);flex-shrink:0;padding:16px 0}
-.nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;font-size:13px;font-weight:500;color:rgba(255,255,255,.38);cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:all .2s;border-left:3px solid transparent}
-.nav-item svg{flex-shrink:0;opacity:.5}
-.nav-item:hover{color:rgba(255,255,255,.75);background:rgba(255,255,255,.04)}
-.nav-item.active{color:#fff;background:rgba(0,84,165,.14);border-left-color:#0054A5}
-.nav-item.active svg{opacity:1}
-
-.content{flex:1;padding:32px;overflow-y:auto}
+/* BOTTOM TAB BAR (phone) */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;background:rgba(22,22,29,.97);border-top:1px solid var(--line);padding-bottom:var(--sb);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.tab{flex:1;height:var(--tabbar);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;border:none;color:var(--faint);font-size:12px;font-weight:600}
+.tab.active{color:#fff}
+.tab.active svg{stroke:var(--link)}
 
 /* PAGE HEADER */
-.page-title{font-size:20px;font-weight:700;color:#fff;margin-bottom:3px}
-.page-sub{font-size:13px;color:rgba(255,255,255,.32);margin-bottom:24px}
+.page-title{font-size:24px;font-weight:800;color:#fff;margin-bottom:2px}
+.page-sub{font-size:14px;color:var(--faint);margin-bottom:16px}
 
-/* STATS */
-.stats-row{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap}
-.stat-card{background:#16161d;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:16px 20px;flex:1;min-width:120px}
-.stat-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.28);margin-bottom:6px}
-.stat-value{font-size:26px;font-weight:700;color:#fff}
+/* STATS: swipe sideways on a phone */
+.stats-row{display:flex;gap:10px;margin:0 -16px 16px;padding:0 16px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stats-row::-webkit-scrollbar{display:none}
+.stat-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex:0 0 auto;min-width:104px}
+.stat-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:4px;white-space:nowrap}
+.stat-value{font-size:22px;font-weight:700;color:#fff}
 
-/* TOOLBAR */
-.toolbar{display:flex;justify-content:flex-end;margin-bottom:16px}
-.btn-primary{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:#0054A5;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;transition:background .2s}
-.btn-primary:hover{background:#003d7a}
-.btn-danger{padding:5px 11px;background:rgba(239,68,68,.08);color:#f87171;border:1px solid rgba(239,68,68,.18);border-radius:6px;font-size:11px;font-weight:600;transition:all .2s}
-.btn-danger:hover{background:rgba(239,68,68,.18)}
-.btn-ghost{padding:5px 11px;background:rgba(255,255,255,.05);color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.1);border-radius:6px;font-size:11px;font-weight:600;transition:all .2s}
-.btn-ghost:hover{background:rgba(255,255,255,.1);color:#fff}
+/* TOOLBAR + SEARCH */
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.search{flex:1;height:46px;padding:0 14px 0 40px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") no-repeat 13px center;border:1px solid var(--line);border-radius:12px;color:#fff;font-size:16px;min-width:0;-webkit-appearance:none}
+.search:focus{outline:none;border-color:var(--blue-hi)}
+.btn-primary{display:inline-flex;align-items:center;gap:6px;height:46px;padding:0 18px;background:var(--blue);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;white-space:nowrap}
+.btn-primary:active{background:#003d7a}
+.toolbar .btn-primary{display:none}
+.btn-danger{padding:8px 12px;background:rgba(239,68,68,.08);color:var(--red);border:1px solid rgba(239,68,68,.22);border-radius:8px;font-size:12px;font-weight:600}
+.btn-ghost{padding:8px 12px;background:rgba(255,255,255,.05);color:var(--mute);border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:600}
 
-/* TABLE */
-.table-wrap{background:#16161d;border:1px solid rgba(255,255,255,.07);border-radius:12px;overflow:hidden}
+/* Floating "Add product" button (phone) */
+.fab{position:fixed;right:16px;bottom:calc(var(--tabbar) + var(--sb) + 16px);z-index:55;height:56px;padding:0 22px 0 18px;border-radius:28px;background:var(--blue);color:#fff;border:none;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.fab:active{background:#003d7a}
+
+/* LISTS AS CARDS (phone) */
+.cards{display:flex;flex-direction:column;gap:10px}
+.empty{text-align:center;padding:48px 16px;color:var(--faint);font-size:15px;line-height:1.6}
+.p-card{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 10px;color:inherit}
+.p-card:active{background:var(--card2)}
+.p-card .thumb,.p-card .thumb-ph{width:64px;height:80px;border-radius:10px;flex-shrink:0}
+.p-info{flex:1;min-width:0}
+.p-name{font-size:16px;font-weight:700;color:#fff;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.p-meta{font-size:13px;color:var(--faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.p-price{font-size:15px;font-weight:700;color:#fff}
+.chev{color:var(--faint);flex-shrink:0;font-size:22px;line-height:1}
+.o-card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:inherit}
+.o-card:active{background:var(--card2)}
+.o-card.dim{opacity:.45}
+.o-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.o-name{font-size:16px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.o-total{font-size:16px;font-weight:700;color:#C9A96E;flex-shrink:0}
+.o-items{font-size:14px;color:var(--mute);margin:6px 0 10px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.o-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--faint)}
+.pill{display:inline-flex;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1px solid;white-space:nowrap}
+
+/* TABLE (computer only) */
+.table-wrap{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 table{width:100%;border-collapse:collapse}
-thead th{padding:12px 16px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.28);border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
+thead th{padding:12px 16px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--line);white-space:nowrap}
 tbody tr:hover{background:rgba(255,255,255,.025)}
-tbody td{padding:11px 16px;font-size:13px;color:rgba(255,255,255,.7);border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+tbody td{padding:11px 16px;font-size:13px;color:rgba(255,255,255,.75);border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
 tbody tr:last-child td{border-bottom:none}
 .thumb{width:44px;height:54px;object-fit:cover;border-radius:6px;background:rgba(255,255,255,.05)}
-.thumb-ph{width:44px;height:54px;background:rgba(255,255,255,.05);border-radius:6px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.15);font-size:20px}
+.thumb-ph{width:44px;height:54px;background:rgba(255,255,255,.05);border-radius:6px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.2);font-size:20px}
 .badge{display:inline-flex;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.badge-on{background:rgba(74,222,128,.1);color:#4ade80}
-.badge-off{background:rgba(255,255,255,.05);color:rgba(255,255,255,.3)}
+.badge-on{background:rgba(74,222,128,.1);color:var(--green)}
+.badge-off{background:rgba(255,255,255,.07);color:var(--mute)}
 .td-actions{display:flex;gap:6px}
-.td-sub{font-size:11px;color:rgba(255,255,255,.3);margin-top:2px}
+.td-sub{font-size:11px;color:var(--faint);margin-top:2px}
+.tr-clickable{cursor:pointer}
+.tr-clickable:hover td{background:rgba(0,84,165,.08)!important}
+.loading-cell{text-align:center;padding:48px;color:var(--faint);font-size:14px}
 
 /* STATUS */
 .status-sel{padding:5px 10px;border-radius:6px;border:1px solid;background:transparent;font-size:11px;font-weight:600;cursor:pointer;color:inherit}
-.s-Pending{color:#fbbf24;border-color:rgba(251,191,36,.25);background:rgba(251,191,36,.07)}
-.s-Processing{color:#60a5fa;border-color:rgba(96,165,250,.25);background:rgba(96,165,250,.07)}
-.s-Shipped{color:#a78bfa;border-color:rgba(167,139,250,.25);background:rgba(167,139,250,.07)}
-.s-Delivered{color:#4ade80;border-color:rgba(74,222,128,.25);background:rgba(74,222,128,.07)}
-.s-Cancelled{color:#f87171;border-color:rgba(248,113,113,.25);background:rgba(248,113,113,.07)}
-.s-Expired{color:rgba(255,255,255,.45);border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
+.s-Pending{color:var(--amber);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.07)}
+.s-Processing{color:#60a5fa;border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.07)}
+.s-Shipped{color:#a78bfa;border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.07)}
+.s-Delivered{color:var(--green);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.07)}
+.s-Cancelled{color:var(--red);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.07)}
+.s-Expired{color:var(--mute);border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
 
-/* MODAL */
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto;opacity:0;pointer-events:none;transition:opacity .22s}
-.modal-overlay.open{opacity:1;pointer-events:all}
-.modal{background:#16161d;border:1px solid rgba(255,255,255,.1);border-radius:16px;width:100%;max-width:660px;margin:auto;transform:scale(.97) translateY(10px);transition:transform .28s cubic-bezier(.22,.68,0,1.2)}
-.modal-overlay.open .modal{transform:none}
-.modal-head{padding:24px 28px 0;display:flex;align-items:center;justify-content:space-between}
-.modal-title{font-size:17px;font-weight:700;color:#fff}
-.modal-x{width:30px;height:30px;background:rgba(255,255,255,.06);border:none;border-radius:50%;color:rgba(255,255,255,.45);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;transition:all .2s}
-.modal-x:hover{background:rgba(255,255,255,.12);color:#fff}
-.modal-body{padding:22px 28px 0}
-.modal-foot{padding:20px 28px 24px;display:flex;justify-content:flex-end;gap:10px}
+/* SHOW ABANDONED SWITCH */
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:14px;min-height:52px;cursor:pointer;user-select:none;font-size:15px;color:var(--mute)}
 
-/* FORM */
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+/* FULL-SCREEN SHEETS (product form, order details) */
+.modal-overlay,.ord-modal-overlay{position:fixed;inset:0;z-index:200;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;opacity:0;pointer-events:none;transform:translateY(24px);transition:opacity .2s,transform .25s}
+.ord-modal-overlay{z-index:300}
+.modal-overlay.open,.ord-modal-overlay.open{opacity:1;pointer-events:all;transform:none}
+.modal,.ord-modal{background:var(--bg);min-height:100%;display:flex;flex-direction:column}
+.sheet-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(6px + var(--st)) 8px 6px 16px;min-height:calc(58px + var(--st));background:rgba(22,22,29,.97);border-bottom:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.modal-title,.ord-modal-title{font-size:18px;font-weight:700;color:#fff}
+.sheet-head .grow{flex:1;min-width:0}
+.ord-modal-id{font-size:12px;color:var(--faint);font-family:ui-monospace,Menlo,monospace;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal-x{height:44px;padding:0 14px;background:rgba(255,255,255,.07);border:none;border-radius:22px;color:#fff;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.modal-body{padding:16px 16px 24px;flex:1}
+.modal-foot{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;padding:10px 16px calc(10px + var(--sb));background:rgba(22,22,29,.97);border-top:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+
+/* FORM SECTIONS */
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.sec-title{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fff;margin-bottom:4px}
+.sec-help{font-size:14px;color:var(--mute);line-height:1.5;margin-bottom:12px}
+.form-grid{display:grid;grid-template-columns:1fr;gap:14px}
 .span2{grid-column:1/-1}
-.fg{display:flex;flex-direction:column;gap:6px}
-.fg label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.38)}
-.fc{width:100%;padding:10px 13px;background:#0f0f13;border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-size:13px;transition:border-color .2s}
-.fc:focus{outline:none;border-color:#0054A5}
-textarea.fc{resize:vertical;min-height:76px}
-select.fc{cursor:pointer}
+.fg{display:flex;flex-direction:column;gap:7px}
+.fg label,.fg .lbl{font-size:14px;font-weight:600;color:var(--mute)}
+.fc{width:100%;min-height:50px;padding:12px 14px;background:var(--bg);border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;font-size:16px;-webkit-appearance:none;appearance:none}
+.fc:focus{outline:none;border-color:var(--blue-hi)}
+textarea.fc{resize:vertical;min-height:110px;line-height:1.5}
+select.fc{cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 
-/* IMAGE UPLOAD */
-.upload-area{border:2px dashed rgba(255,255,255,.1);border-radius:10px;padding:28px 16px;text-align:center;cursor:pointer;transition:border-color .2s;position:relative}
-.upload-area:hover,.upload-area.drag{border-color:#0054A5}
-.upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.upload-icon{font-size:30px;margin-bottom:8px;pointer-events:none}
-.upload-hint{font-size:12px;color:rgba(255,255,255,.32);pointer-events:none}
-.upload-hint strong{color:rgba(255,255,255,.65)}
+/* MAIN PHOTO */
+.upload-area{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed rgba(255,255,255,.18);border-radius:14px;min-height:150px;padding:20px;text-align:center;cursor:pointer;color:var(--mute);font-size:15px}
+.upload-area.drag{border-color:var(--blue-hi)}
+.upload-icon{font-size:34px}
+.upload-hint{font-size:13px;color:var(--faint)}
+.upload-hint strong{color:#fff;font-size:16px;display:block;margin-bottom:4px}
+.preview-wrap{display:none;align-items:center;gap:16px}
+.img-preview{width:120px;height:150px;object-fit:cover;border-radius:12px;border:1px solid var(--line);flex-shrink:0}
+.preview-btns{display:flex;flex-direction:column;gap:10px;flex:1}
+.btn-soft{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 16px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;color:#fff;font-size:15px;font-weight:600;cursor:pointer;text-align:center}
+.btn-soft:active{background:rgba(255,255,255,.12)}
+.btn-soft.red{color:var(--red);border-color:rgba(239,68,68,.25);background:rgba(239,68,68,.06)}
+.btn-soft.block{width:100%}
 
-.preview-wrap{display:none;flex-direction:column;align-items:center;gap:10px}
-.img-preview{width:90px;height:110px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.1)}
-.change-img{font-size:11px;color:#60a5fa;background:none;border:none;cursor:pointer;text-decoration:underline}
-
-/* COLORS */
-.colors-list{display:flex;flex-direction:column;gap:8px}
-.color-row{display:flex;align-items:center;gap:8px}
-.color-row input.fc{flex:1;min-width:0}
-.color-row input.hex-in{width:84px;flex-shrink:0;padding:8px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;text-transform:uppercase;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:#0f0f13;color:#fff}
-.color-row input.hex-in.bad{border-color:#ef4444;background:rgba(239,68,68,.08)}
-.color-row input[type=color]{width:38px;height:36px;padding:2px 4px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:#0f0f13;cursor:pointer;flex-shrink:0}
-.color-rm{width:28px;height:28px;background:rgba(239,68,68,.08);border:none;border-radius:6px;color:#f87171;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.add-color{font-size:11px;color:#60a5fa;background:none;border:none;cursor:pointer;padding:4px 0;text-align:left;margin-top:4px}
-.color-img{width:44px;height:44px;border:1.5px dashed rgba(255,255,255,.15);border-radius:8px;background:#0f0f13;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden;flex-shrink:0;position:relative;transition:border-color .2s}
-.color-img:hover{border-color:#0054A5}
-.color-img img{width:100%;height:100%;object-fit:cover;border-radius:6px;pointer-events:none}
+/* COLOURS: one card per colour */
+.colors-list{display:flex;flex-direction:column;gap:10px}
+.color-row{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px}
+.color-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.color-sub{display:flex;gap:8px;align-items:center}
+.color-row input.hex-in{flex:1;min-width:0;height:46px;padding:0 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;text-transform:uppercase;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:var(--card);color:#fff}
+.color-row input.hex-in:focus{outline:none;border-color:var(--blue-hi)}
+.color-row input.hex-in.bad{border-color:#ef4444;background:rgba(239,68,68,.1)}
+.color-row input[type=color]{width:52px;height:46px;padding:3px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:var(--card);cursor:pointer;flex-shrink:0}
+.color-rm{width:46px;height:46px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:10px;color:var(--red);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.color-img{width:76px;height:96px;border:2px dashed rgba(255,255,255,.2);border-radius:10px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:22px;overflow:hidden;flex-shrink:0;position:relative}
+.color-img small{font-size:11px;color:var(--mute);pointer-events:none}
+.color-img img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.color-img.has{border-style:solid;border-color:var(--line)}
+.color-img.has::after{content:'Change';position:absolute;left:0;right:0;bottom:0;padding:3px 0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:600;text-align:center;pointer-events:none}
 .color-img input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .color-img.loading{opacity:.45;pointer-events:none}
+.add-color{margin-top:10px}
 
-/* EXTRA PHOTOS (gallery) */
-.gal-help{font-size:11px;color:rgba(255,255,255,.38);line-height:1.5;margin:-2px 0 4px}
-.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
-.gal-item{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#0f0f13;border:1px solid rgba(255,255,255,.1)}
-.gal-item img{width:100%;height:100%;object-fit:cover;display:block}
-.gal-num{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:700;border-radius:10px;padding:2px 7px}
-.gal-x{position:absolute;top:4px;right:4px;width:24px;height:24px;border:none;border-radius:50%;background:rgba(0,0,0,.7);color:#f87171;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
-.gal-move{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:4px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
-.gal-move button{width:30px;height:26px;border:none;border-radius:6px;background:rgba(255,255,255,.88);color:#111;font-size:13px;font-weight:700}
-.gal-move button:disabled{opacity:.25}
-.gal-add{position:relative;aspect-ratio:3/4;border:2px dashed rgba(255,255,255,.15);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:rgba(255,255,255,.55);font-size:11px;text-align:center;padding:6px;cursor:pointer}
-.gal-add:hover{border-color:#0054A5}
+/* EXTRA PHOTOS */
+.gal-add{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:10px 16px;margin-bottom:12px;border:2px dashed rgba(124,180,245,.45);border-radius:14px;background:rgba(0,84,165,.1);color:#fff;font-size:16px;font-weight:700;text-align:center;cursor:pointer}
 .gal-add input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.gal-add.busy{pointer-events:none;opacity:.6}
+.gal-add.busy{pointer-events:none;opacity:.75}
+.gal-add.busy .spinner{display:inline-block}
+.gal-add .spinner{display:none;margin:0}
+.gal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gal-item{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.gal-item img{width:100%;height:100%;object-fit:cover;display:block}
+.gal-num{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px}
+.gal-x{position:absolute;top:0;right:0;width:44px;height:44px;border:none;background:none;display:flex;align-items:flex-start;justify-content:flex-end;padding:5px}
+.gal-x span{width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.75);color:var(--red);font-size:18px;line-height:28px;text-align:center;pointer-events:none}
+.gal-move{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:5px;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+.gal-move button{width:42px;height:36px;border:none;border-radius:8px;background:rgba(255,255,255,.92);color:#111;font-size:14px;font-weight:700}
+.gal-move button:disabled{opacity:.25}
+.gal-empty{grid-column:1/-1;font-size:14px;color:var(--faint);text-align:center;padding:8px 0}
 
-/* AVAILABILITY MATRIX */
-.avail-hint{font-size:11px;color:rgba(255,255,255,.3);margin-bottom:10px;line-height:1.6}
-.avail-empty{font-size:12px;color:rgba(255,255,255,.25);padding:14px;border:1px dashed rgba(255,255,255,.1);border-radius:8px;text-align:center}
-.avail-scroll{overflow-x:auto;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:#0f0f13}
-.avail-tbl{border-collapse:collapse;width:100%;font-size:12px}
-.avail-tbl th,.avail-tbl td{padding:8px 10px;text-align:center;border-bottom:1px solid rgba(255,255,255,.05);border-right:1px solid rgba(255,255,255,.05);white-space:nowrap}
-.avail-tbl th{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.35)}
+/* AVAILABILITY GRID */
+.avail-hint{font-size:14px;color:var(--mute);margin-bottom:12px;line-height:1.55}
+.avail-empty{font-size:14px;color:var(--faint);padding:16px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.avail-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.avail-tbl{border-collapse:collapse;width:100%;font-size:14px}
+.avail-tbl th,.avail-tbl td{padding:0;text-align:center;border-bottom:1px solid rgba(255,255,255,.06);border-right:1px solid rgba(255,255,255,.06);white-space:nowrap}
+.avail-tbl th{font-size:13px;font-weight:700;color:var(--mute);height:46px;min-width:52px;padding:0 8px}
 .avail-tbl tr:last-child td{border-bottom:none}
 .avail-tbl th:last-child,.avail-tbl td:last-child{border-right:none}
-.avail-col{text-align:left!important;font-weight:600;color:rgba(255,255,255,.75);position:sticky;left:0;background:#0f0f13;z-index:1}
-.avail-sw{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:middle;border:1px solid rgba(255,255,255,.2);flex-shrink:0}
-.avail-tbl input[type=checkbox]{width:17px;height:17px;accent-color:#22c55e;cursor:pointer;margin:0}
-.avail-tbl td.off{background:rgba(239,68,68,.07)}
-.avail-rowbtn{font-size:10px;color:#60a5fa;background:none;border:none;cursor:pointer;text-decoration:underline;padding:0}
-.avail-hdr{cursor:pointer;user-select:none;transition:background .15s,color .15s}
-.avail-hdr:hover{background:rgba(96,165,250,.12);color:#93c5fd}
-.avail-tbl th.avail-hdr:hover{color:#93c5fd}
-.avail-actions{display:flex;gap:14px;margin-top:8px}
+.avail-col{text-align:left!important;font-weight:600;color:#fff;position:sticky;left:0;background:var(--bg);z-index:1;padding:0 12px!important;max-width:150px;overflow:hidden;text-overflow:ellipsis;box-shadow:1px 0 0 rgba(255,255,255,.08)}
+.avail-sw{width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:8px;vertical-align:middle;border:1px solid rgba(255,255,255,.25)}
+.avail-cell{display:flex;align-items:center;justify-content:center;min-width:52px;height:50px;cursor:pointer}
+.avail-tbl input[type=checkbox]{width:24px;height:24px;accent-color:#22c55e;cursor:pointer;margin:0}
+.avail-tbl td.off{background:rgba(239,68,68,.12)}
+.avail-hdr{cursor:pointer;user-select:none}
+.avail-hdr:active{background:rgba(96,165,250,.15)}
+.avail-actions{display:flex;gap:10px;margin-top:12px}
+.avail-actions .btn-soft{flex:1}
 
-/* TOGGLE */
-.tog-wrap{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
-.tog-track{width:40px;height:22px;background:rgba(255,255,255,.1);border-radius:11px;position:relative;transition:background .2s;flex-shrink:0}
-.tog-track.on{background:#0054A5}
-.tog-thumb{position:absolute;top:3px;left:3px;width:16px;height:16px;background:rgba(255,255,255,.45);border-radius:50%;transition:all .2s}
-.tog-track.on .tog-thumb{left:21px;background:#fff}
-.tog-lbl{font-size:13px;color:rgba(255,255,255,.5)}
+/* VISIBILITY SWITCH */
+.tog-wrap{display:flex;align-items:center;gap:14px;cursor:pointer;user-select:none;min-height:48px}
+.tog-track{width:52px;height:32px;background:rgba(255,255,255,.14);border-radius:16px;position:relative;transition:background .2s;flex-shrink:0}
+.tog-track.on{background:#22a04b}
+.tog-thumb{position:absolute;top:3px;left:3px;width:26px;height:26px;background:#fff;border-radius:50%;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.tog-track.on .tog-thumb{left:23px}
+.tog-lbl{font-size:16px;color:#fff}
 
-/* BUTTONS */
-.btn-save{padding:10px 24px;background:#0054A5;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;transition:background .2s}
-.btn-save:hover:not(:disabled){background:#003d7a}
-.btn-save:disabled{opacity:.45;cursor:not-allowed}
-.btn-cancel{padding:10px 18px;background:rgba(255,255,255,.05);color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:13px}
-.btn-cancel:hover{background:rgba(255,255,255,.1);color:#fff}
+/* SAVE / CANCEL */
+.btn-save{flex:1;height:52px;background:var(--blue);color:#fff;border:none;border-radius:14px;font-size:17px;font-weight:700}
+.btn-save:active:not(:disabled){background:#003d7a}
+.btn-save:disabled{opacity:.5}
+.btn-cancel{height:52px;padding:0 20px;background:rgba(255,255,255,.07);color:#fff;border:1px solid var(--line);border-radius:14px;font-size:16px;font-weight:600}
+.del-product{margin-top:6px}
 
 /* LOADING */
-.loading-cell{text-align:center;padding:48px;color:rgba(255,255,255,.2);font-size:13px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.1);border-top-color:rgba(255,255,255,.45);border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:middle}
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.15);border-top-color:rgba(255,255,255,.7);border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:middle}
 
-/* ORDER DETAIL MODAL */
-.ord-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto;opacity:0;pointer-events:none;transition:opacity .22s}
-.ord-modal-overlay.open{opacity:1;pointer-events:all}
-.ord-modal{background:#16161d;border:1px solid rgba(255,255,255,.1);border-radius:16px;width:100%;max-width:580px;margin:auto;transform:scale(.97) translateY(10px);transition:transform .28s cubic-bezier(.22,.68,0,1.2)}
-.ord-modal-overlay.open .ord-modal{transform:none}
-.ord-modal-head{padding:22px 26px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.07)}
-.ord-modal-title{font-size:15px;font-weight:700;color:#fff}
-.ord-modal-id{font-size:11px;color:rgba(255,255,255,.28);font-family:monospace;margin-top:3px}
-.ord-section{padding:20px 26px;border-bottom:1px solid rgba(255,255,255,.06)}
-.ord-section:last-child{border-bottom:none}
-.ord-section-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.25);margin-bottom:12px}
-.ord-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px;gap:16px}
+/* ORDER DETAILS */
+.ord-body{padding:16px 16px calc(24px + var(--sb))}
+.ord-section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.ord-section-label{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+.ord-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:16px;min-height:24px}
 .ord-row:last-child{margin-bottom:0}
-.ord-key{font-size:12px;color:rgba(255,255,255,.35);flex-shrink:0;width:110px}
-.ord-val{font-size:13px;color:rgba(255,255,255,.8);text-align:right;word-break:break-word}
-.ord-val strong{color:#fff}
-.ord-amount{font-size:22px;font-weight:700;color:#C9A96E}
-.ord-items-list{display:flex;flex-direction:column;gap:6px}
-.ord-item{display:flex;justify-content:space-between;padding:8px 12px;background:rgba(255,255,255,.04);border-radius:8px;font-size:13px}
-.tr-clickable{cursor:pointer}
-.tr-clickable:hover td{background:rgba(0,84,165,.08)!important}
+.ord-key{font-size:15px;color:var(--mute);flex-shrink:0}
+.ord-val{font-size:15px;color:#fff;text-align:right;word-break:break-word}
+.ord-amount{font-size:26px;font-weight:800;color:#C9A96E}
+.ord-items-list{display:flex;flex-direction:column;gap:8px}
+.ord-item{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;background:rgba(255,255,255,.05);border-radius:10px;font-size:15px;line-height:1.4}
+.ord-address{font-size:16px;color:#fff;line-height:1.6}
+.contact-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.contact-btns a{flex:1;min-width:90px;text-decoration:none;white-space:nowrap;padding:0 8px;font-size:14px}
+.ord-status-sel{width:100%;height:52px;font-size:16px;font-weight:700;border-radius:12px;padding:0 40px 0 14px;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
 
 /* TOAST */
-.toast-ct{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:999}
-.toast{padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;transform:translateX(130%);transition:transform .32s cubic-bezier(.22,.68,0,1.2);border:1px solid}
-.toast.show{transform:none}
-.toast-ok{background:#0c2218;border-color:rgba(74,222,128,.2);color:#4ade80}
-.toast-err{background:#220c0c;border-color:rgba(248,113,113,.2);color:#f87171}
-.toast-info{background:#0c1a28;border-color:rgba(96,165,250,.2);color:#60a5fa}
+.toast-ct{position:fixed;left:16px;right:16px;bottom:calc(var(--tabbar) + var(--sb) + 84px);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:999;pointer-events:none}
+body.locked .toast-ct{bottom:calc(var(--sb) + 84px)}
+.toast{max-width:480px;width:100%;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600;line-height:1.4;border:1px solid;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .3s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:none}
+.toast-ok{background:#0c2218;border-color:rgba(74,222,128,.3);color:var(--green)}
+.toast-err{background:#2a0e0e;border-color:rgba(248,113,113,.3);color:var(--red)}
+.toast-info{background:#0c1a28;border-color:rgba(96,165,250,.3);color:#93c5fd}
 
-@media(max-width:700px){
-  .sidebar{display:none}
-  .form-grid{grid-template-columns:1fr}
-  .content{padding:20px 16px}
+/* ── COMPUTER / TABLET (760px and wider) ── */
+@media(min-width:760px){
+  .topbar{padding:0 16px 0 24px}
+  .sidebar{display:block;width:200px;background:var(--card);border-right:1px solid var(--line);flex-shrink:0;padding:16px 0}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:12px 20px;font-size:14px;font-weight:500;color:var(--faint);border:none;background:none;width:100%;text-align:left;border-left:3px solid transparent}
+  .nav-item svg{flex-shrink:0;opacity:.6}
+  .nav-item:hover{color:#fff;background:rgba(255,255,255,.04)}
+  .nav-item.active{color:#fff;background:rgba(0,84,165,.16);border-left-color:var(--blue)}
+  .nav-item.active svg{opacity:1}
+  .tabbar,.fab{display:none}
+  .content{padding:28px 32px 48px}
+  .stats-row{margin:0 0 20px;padding:0;flex-wrap:wrap}
+  .stat-card{flex:1 1 120px}
+  .toolbar .btn-primary{display:inline-flex}
+  .search{max-width:320px}
+  .cards{display:none}
+  .table-wrap{display:block}
+  .modal-overlay,.ord-modal-overlay{background:rgba(0,0,0,.65);padding:32px 16px;transform:none}
+  .modal,.ord-modal{min-height:0;max-width:720px;margin:0 auto;border:1px solid var(--line);border-radius:18px}
+  .sheet-head{border-radius:18px 18px 0 0}
+  .modal-foot{border-radius:0 0 18px 18px}
+  .ord-modal{max-width:600px}
+  .sheet-head{padding:12px 12px 12px 22px;min-height:0}
+  .modal-foot{justify-content:flex-end}
+  .btn-save{flex:0 0 auto;padding:0 32px}
+  .form-grid{grid-template-columns:1fr 1fr}
+  .gal-grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+  .toast-ct,body.locked .toast-ct{left:auto;right:24px;bottom:24px;align-items:flex-end;width:380px}
 }
 </style>
 <!-- Google tag (gtag.js) -->
@@ -253,24 +334,32 @@ select.fc{cursor:pointer}
 
 <!-- LOGIN -->
 <div class="login-screen" id="loginScreen">
-  <div class="login-card">
+  <form class="login-card" id="loginForm" onsubmit="event.preventDefault();doLogin()">
     <div class="login-logo">Burmelin</div>
-    <div class="login-sub">Admin Panel</div>
+    <div class="login-sub">Admin</div>
+    <!-- Lets iPhone's password autofill (iCloud Keychain) save and fill the key. -->
+    <input class="vh" type="text" name="username" autocomplete="username" value="Burmelin admin" tabindex="-1" aria-hidden="true" readonly/>
     <div class="field">
-      <label>Admin Key</label>
-      <input type="password" id="keyInput" placeholder="Enter your admin key"
-        onkeydown="if(event.key==='Enter')doLogin()"/>
+      <label for="keyInput">Admin key</label>
+      <div class="pw-wrap">
+        <input type="password" id="keyInput" name="password" autocomplete="current-password" placeholder="Enter your admin key" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"/>
+        <button class="pw-show" type="button" onclick="togglePw(this)">Show</button>
+      </div>
     </div>
-    <button class="login-btn" id="loginBtn" onclick="doLogin()">Sign In</button>
+    <label class="remember"><input type="checkbox" id="rememberMe"/> Keep me signed in on this phone</label>
+    <button class="login-btn" id="loginBtn" type="submit">Sign in</button>
     <div class="login-error" id="loginError">Incorrect admin key — please try again.</div>
-  </div>
+  </form>
 </div>
 
 <!-- APP -->
 <div class="app" id="app">
   <div class="topbar">
     <div class="topbar-brand">Burmelin Admin</div>
-    <button class="topbar-logout" onclick="doLogout()">Log Out</button>
+    <button class="icon-btn" id="refreshBtn" onclick="refreshAll()" aria-label="Refresh">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="icon-btn" onclick="doLogout()">Log out</button>
   </div>
   <div class="layout">
     <nav class="sidebar">
@@ -288,13 +377,14 @@ select.fc{cursor:pointer}
       <!-- PRODUCTS TAB -->
       <div id="tabProducts">
         <div class="page-title">Products</div>
-        <div class="page-sub">Manage your product catalog</div>
+        <div class="page-sub">Tap a product to change it</div>
         <div class="stats-row" id="pStats"></div>
         <div class="toolbar">
-          <button class="btn-primary" onclick="openProdModal()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Add Product
-          </button>
+          <input class="search" id="prodSearch" type="search" placeholder="Search name or code" oninput="renderProds()" autocomplete="off" autocorrect="off" enterkeyhint="search"/>
+          <button class="btn-primary" onclick="openProdModal()">＋ Add Product</button>
+        </div>
+        <div class="cards" id="prodCards">
+          <div class="empty"><span class="spinner"></span>Loading products…</div>
         </div>
         <div class="table-wrap">
           <table>
@@ -312,13 +402,14 @@ select.fc{cursor:pointer}
       <!-- ORDERS TAB -->
       <div id="tabOrders" style="display:none">
         <div class="page-title">Orders</div>
-        <div class="page-sub">Track and update customer orders</div>
+        <div class="page-sub">Tap an order to see details or change its status</div>
         <div class="stats-row" id="oStats"></div>
-        <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:12px;gap:10px">
-          <span style="font-size:12px;color:rgba(255,255,255,.35)">Show abandoned checkouts</span>
-          <div class="tog-wrap" onclick="toggleAbandoned()" style="margin:0">
-            <div class="tog-track" id="abandonedToggle"><div class="tog-thumb"></div></div>
-          </div>
+        <div class="switch-row" onclick="toggleAbandoned()">
+          <span>Show abandoned checkouts</span>
+          <div class="tog-track" id="abandonedToggle"><div class="tog-thumb"></div></div>
+        </div>
+        <div class="cards" id="ordCards">
+          <div class="empty"><span class="spinner"></span>Loading orders…</div>
         </div>
         <div class="table-wrap">
           <table>
@@ -334,149 +425,182 @@ select.fc{cursor:pointer}
       </div>
     </main>
   </div>
+
+  <!-- Phone only: add button and bottom tabs -->
+  <button class="fab" id="fab" onclick="openProdModal()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Add product
+  </button>
+  <nav class="tabbar">
+    <button class="tab active" id="tabBtnProd" onclick="switchTab('products')">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      Products
+    </button>
+    <button class="tab" id="tabBtnOrd" onclick="switchTab('orders')">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Orders
+    </button>
+  </nav>
 </div>
 
-<!-- PRODUCT MODAL -->
+<!-- PRODUCT FORM (full screen on a phone) -->
 <div class="modal-overlay" id="prodModal">
   <div class="modal">
-    <div class="modal-head">
-      <div class="modal-title" id="mTitle">Add Product</div>
-      <button class="modal-x" onclick="closeProdModal()">×</button>
+    <div class="sheet-head">
+      <div class="grow"><div class="modal-title" id="mTitle">Add Product</div></div>
+      <button class="modal-x" type="button" onclick="closeProdModal()">Close</button>
     </div>
-    <div class="modal-body">
-      <div class="form-grid">
+    <div class="modal-body" id="prodForm">
 
-        <div class="fg span2">
-          <label>Product Image</label>
-          <div class="upload-area" id="uploadArea">
-            <input type="file" id="imgInput" accept="image/*" onchange="onImagePick(event)"/>
-            <div class="upload-icon">🖼</div>
-            <div class="upload-hint"><strong>Click to upload</strong> or drag &amp; drop<br/>JPG · PNG · WebP — auto-resized to 1200px</div>
-          </div>
-          <div class="preview-wrap" id="previewWrap">
-            <img id="imgPreview" class="img-preview" src="" alt=""/>
-            <button class="change-img" onclick="clearImg()">Change image</button>
-          </div>
-        </div>
-
-        <div class="fg">
-          <label>Name *</label>
-          <input class="fc" id="fName" type="text" placeholder="Classic Linen Polo"/>
-        </div>
-        <div class="fg">
-          <label>SKU / Code</label>
-          <input class="fc" id="fCode" type="text" placeholder="F9027"/>
-        </div>
-        <div class="fg">
-          <label>Category *</label>
-          <select class="fc" id="fCat">
-            <option value="polo">Polo Shirt</option>
-            <option value="tshirt">T-Shirt</option>
-            <option value="pants">Linen Pants</option>
-            <option value="jeans">Jeans</option>
-            <option value="jacket">Jacket</option>
-            <option value="shirt">Shirt</option>
-            <option value="chino">Chino Pant</option>
-            <option value="undergarments">Undergarments</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label>Price (฿) *</label>
-          <input class="fc" id="fPrice" type="number" min="0" placeholder="1190"/>
-        </div>
-        <div class="fg">
-          <label>Badge</label>
-          <select class="fc" id="fBadge">
-            <option value="">None</option>
-            <option value="new">New</option>
-            <option value="sale">Sale</option>
-            <option value="limited">Limited</option>
-          </select>
-        </div>
-        <div class="fg span2">
-          <label>Description</label>
-          <textarea class="fc" id="fDesc" placeholder="Product description…"></textarea>
-        </div>
-        <div class="fg span2">
-          <label>Fabric</label>
-          <input class="fc" id="fFabric" type="text" maxlength="120" placeholder="e.g. 100% Linen  or  80% Linen, 20% Cotton"/>
-        </div>
-        <div class="fg span2">
-          <label>Sizes (comma-separated)</label>
-          <input class="fc" id="fSizes" type="text" placeholder="XS, S, M, L, XL, XXL" oninput="buildAvailGrid()"/>
-        </div>
-        <div class="fg span2">
-          <label>Colors</label>
-          <div class="colors-list" id="colorsList"></div>
-          <button class="add-color" type="button" onclick="addColorRow()">+ Add color</button>
-        </div>
-        <div class="fg span2">
-          <label>Extra photos (all colours)</label>
-          <div class="gal-help">Angles, close-ups, model shots. Shoppers see the chosen colour's photo first, then these, in this order. Pick several at once. Use ◀ ▶ to change the order.</div>
-          <div class="gal-grid" id="galGrid"></div>
-        </div>
-        <div class="fg span2">
-          <label>Availability</label>
-          <div class="avail-hint">Tick a box to keep that colour and size on sale. Untick it to show the customer &ldquo;Sold Out&rdquo;. Anything you add later starts ticked.<br/>Click a <strong>colour name</strong> to sell out that whole colour, or a <strong>size heading</strong> to sell out that size in every colour. Click it again to put it back.</div>
-          <div id="availGrid"></div>
-          <div class="avail-actions" id="availActions" style="display:none">
-            <button class="avail-rowbtn" type="button" onclick="setAllAvail(true)">Tick all</button>
-            <button class="avail-rowbtn" type="button" onclick="setAllAvail(false)">Untick all</button>
+      <div class="sec">
+        <div class="sec-title">Main photo</div>
+        <div class="sec-help">The first photo shoppers see in the shop list.</div>
+        <input class="vh" type="file" id="imgInput" accept="image/*" onchange="onImagePick(event)"/>
+        <label class="upload-area" id="uploadArea" for="imgInput">
+          <div class="upload-icon">📷</div>
+          <div class="upload-hint"><strong>Tap to choose a photo</strong>From your photos or camera</div>
+        </label>
+        <div class="preview-wrap" id="previewWrap">
+          <img id="imgPreview" class="img-preview" src="" alt=""/>
+          <div class="preview-btns">
+            <label class="btn-soft" for="imgInput">Change photo</label>
+            <button class="btn-soft red" type="button" onclick="clearImg()">Remove</button>
           </div>
         </div>
-        <div class="fg span2">
-          <label>Visibility</label>
-          <div class="tog-wrap" onclick="toggleActive()">
-            <div class="tog-track on" id="togTrack"><div class="tog-thumb"></div></div>
-            <span class="tog-lbl" id="togLbl">Visible on the store</span>
-          </div>
-          <input type="hidden" id="fActive" value="true"/>
-          <input type="hidden" id="fId" value=""/>
-        </div>
-
       </div>
+
+      <div class="sec">
+        <div class="sec-title">Details</div>
+        <div class="form-grid" style="margin-top:12px">
+          <div class="fg span2">
+            <label for="fName">Name *</label>
+            <input class="fc" id="fName" type="text" placeholder="Classic Linen Polo" autocapitalize="words"/>
+          </div>
+          <div class="fg">
+            <label for="fCode">Code</label>
+            <input class="fc" id="fCode" type="text" placeholder="F9027" autocapitalize="characters" autocorrect="off" spellcheck="false"/>
+          </div>
+          <div class="fg">
+            <label for="fPrice">Price (฿) *</label>
+            <input class="fc" id="fPrice" type="number" min="0" inputmode="numeric" placeholder="1190"/>
+          </div>
+          <div class="fg">
+            <label for="fCat">Category *</label>
+            <select class="fc" id="fCat">
+              <option value="polo">Polo Shirt</option>
+              <option value="tshirt">T-Shirt</option>
+              <option value="pants">Linen Pants</option>
+              <option value="jeans">Jeans</option>
+              <option value="jacket">Jacket</option>
+              <option value="shirt">Shirt</option>
+              <option value="chino">Chino Pant</option>
+              <option value="undergarments">Undergarments</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label for="fBadge">Badge</label>
+            <select class="fc" id="fBadge">
+              <option value="">None</option>
+              <option value="new">New</option>
+              <option value="sale">Sale</option>
+              <option value="limited">Limited</option>
+            </select>
+          </div>
+          <div class="fg span2">
+            <label for="fFabric">Fabric</label>
+            <input class="fc" id="fFabric" type="text" maxlength="120" placeholder="e.g. 100% Linen"/>
+          </div>
+          <div class="fg span2">
+            <label for="fDesc">Description</label>
+            <textarea class="fc" id="fDesc" placeholder="Product description…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Colours</div>
+        <div class="sec-help">Each colour has its own name, swatch colour and photo. Tap 📷 to add that colour's photo.</div>
+        <div class="colors-list" id="colorsList"></div>
+        <button class="btn-soft block add-color" type="button" onclick="addColorRow()">＋ Add a colour</button>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Extra photos (all colours)</div>
+        <div class="sec-help">Angles, close-ups, model shots. You can pick many at once. Shoppers see the chosen colour's photo first, then these in this order. Use ◀ ▶ to move a photo.</div>
+        <div class="gal-grid" id="galGrid"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Sizes and stock</div>
+        <div class="fg" style="margin:12px 0 16px">
+          <label for="fSizes">Sizes (separate with commas)</label>
+          <input class="fc" id="fSizes" type="text" placeholder="48, 50, 52, 54, 56" oninput="buildAvailGrid()" autocorrect="off" spellcheck="false"/>
+        </div>
+        <div class="avail-hint">✅ Ticked = on sale. Untick a box to show &ldquo;Sold Out&rdquo; for that colour and size.<br/>Tap a <strong>colour name</strong> or a <strong>size</strong> to sell out (or bring back) the whole row or column. Swipe the table sideways if you have many sizes.</div>
+        <div id="availGrid"></div>
+        <div class="avail-actions" id="availActions" style="display:none">
+          <button class="btn-soft" type="button" onclick="setAllAvail(true)">Tick all</button>
+          <button class="btn-soft" type="button" onclick="setAllAvail(false)">Untick all</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">Visibility</div>
+        <div class="tog-wrap" onclick="toggleActive()" style="margin-top:8px">
+          <div class="tog-track on" id="togTrack"><div class="tog-thumb"></div></div>
+          <span class="tog-lbl" id="togLbl">Visible on the store</span>
+        </div>
+        <input type="hidden" id="fActive" value="true"/>
+        <input type="hidden" id="fId" value=""/>
+      </div>
+
+      <button class="btn-soft red block del-product" id="delProdBtn" type="button" style="display:none" onclick="delProductFromForm()">Delete this product</button>
     </div>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeProdModal()">Cancel</button>
-      <button class="btn-save" id="saveBtn" onclick="saveProduct()">Save Product</button>
+      <button class="btn-cancel" type="button" onclick="closeProdModal()">Cancel</button>
+      <button class="btn-save" id="saveBtn" type="button" onclick="saveProduct()">Save Product</button>
     </div>
   </div>
 </div>
 
-<!-- ORDER DETAIL MODAL -->
+<!-- ORDER DETAILS (full screen on a phone) -->
 <div class="ord-modal-overlay" id="ordModal" onclick="if(event.target===this)closeOrdModal()">
   <div class="ord-modal">
-    <div class="ord-modal-head">
-      <div>
-        <div class="ord-modal-title">Order Details</div>
+    <div class="sheet-head">
+      <div class="grow">
+        <div class="ord-modal-title">Order details</div>
         <div class="ord-modal-id" id="omOrderId"></div>
       </div>
-      <button class="modal-x" onclick="closeOrdModal()">×</button>
+      <button class="modal-x" type="button" onclick="closeOrdModal()">Close</button>
     </div>
-    <div class="ord-section">
-      <div class="ord-section-label">Payment</div>
-      <div class="ord-row"><span class="ord-key">Amount Paid</span><span class="ord-val"><span class="ord-amount" id="omAmount"></span></span></div>
-      <div class="ord-row"><span class="ord-key">Status</span><span class="ord-val" id="omStatus"></span></div>
-      <div class="ord-row"><span class="ord-key">Date</span><span class="ord-val" id="omDate"></span></div>
-    </div>
-    <div class="ord-section">
-      <div class="ord-section-label">Customer</div>
-      <div class="ord-row"><span class="ord-key">Name</span><span class="ord-val"><strong id="omName"></strong></span></div>
-      <div class="ord-row"><span class="ord-key">Email</span><span class="ord-val" id="omEmail"></span></div>
-      <div class="ord-row"><span class="ord-key">Phone</span><span class="ord-val" id="omPhone"></span></div>
-    </div>
-    <div class="ord-section">
-      <div class="ord-section-label">Shipping Address</div>
-      <div style="font-size:14px;color:rgba(255,255,255,.75);line-height:1.7" id="omAddress"></div>
-    </div>
-    <div class="ord-section">
-      <div class="ord-section-label">Items Ordered</div>
-      <div class="ord-items-list" id="omItems"></div>
-    </div>
-    <div class="ord-section" style="display:flex;justify-content:space-between;align-items:center;padding-bottom:22px">
-      <select class="status-sel" id="omStatusSel" onchange="changeStatusFromModal(this)"></select>
-      <button class="btn-danger" id="omDelBtn">Delete Order</button>
+    <div class="ord-body">
+      <div class="ord-section">
+        <div class="ord-section-label">Status</div>
+        <select class="status-sel ord-status-sel" id="omStatusSel" onchange="changeStatusFromModal(this)"></select>
+      </div>
+      <div class="ord-section">
+        <div class="ord-section-label">Payment</div>
+        <div class="ord-row"><span class="ord-key">Amount</span><span class="ord-val"><span class="ord-amount" id="omAmount"></span></span></div>
+        <div class="ord-row"><span class="ord-key">Status</span><span class="ord-val" id="omStatus"></span></div>
+        <div class="ord-row"><span class="ord-key">Date</span><span class="ord-val" id="omDate"></span></div>
+      </div>
+      <div class="ord-section">
+        <div class="ord-section-label">Customer</div>
+        <div class="ord-row"><span class="ord-key">Name</span><span class="ord-val"><strong id="omName"></strong></span></div>
+        <div class="ord-row"><span class="ord-key">Email</span><span class="ord-val" id="omEmail"></span></div>
+        <div class="ord-row"><span class="ord-key">Phone</span><span class="ord-val" id="omPhone"></span></div>
+        <div class="contact-btns" id="omContact"></div>
+      </div>
+      <div class="ord-section">
+        <div class="ord-section-label">Shipping address</div>
+        <div class="ord-address" id="omAddress"></div>
+      </div>
+      <div class="ord-section">
+        <div class="ord-section-label">Items ordered</div>
+        <div class="ord-items-list" id="omItems"></div>
+      </div>
+      <button class="btn-soft red block" id="omDelBtn" type="button">Delete this order</button>
     </div>
   </div>
 </div>
@@ -500,8 +624,30 @@ let pendingImg = null; // {base64, filename, isNew} | {existingUrl} | null
 let galleryUrls = [];  // extra photos for the product being edited, in order
 let galleryBusy = false;
 let galSession = 0;    // bumps each time the product form opens, so a late upload can't land on another product
+let formDirty = false; // true once anything in the product form is changed
+
+// A phone with a mouse-less touch screen: don't pop the keyboard up on its own.
+const FINE_POINTER = window.matchMedia && window.matchMedia('(pointer:fine)').matches;
 
 // ── AUTH ──────────────────────────────────────────────────────────────
+//
+// The key lives in this tab's sessionStorage. If "Keep me signed in on this
+// phone" is ticked it goes in localStorage instead, so the home-screen app
+// does not ask again every time iPhone closes it. Logging out clears both.
+
+function getKey()  { return sessionStorage.getItem('ak') || localStorage.getItem('ak') || ''; }
+function setKey(v, remember) {
+  clearKey();
+  (remember ? localStorage : sessionStorage).setItem('ak', v);
+}
+function clearKey() { sessionStorage.removeItem('ak'); localStorage.removeItem('ak'); }
+
+function togglePw(btn) {
+  const inp = document.getElementById('keyInput');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? 'Hide' : 'Show';
+}
 
 // The password is no longer checked here - there is nothing to compare it
 // against in this file. It is sent to the server, which decides.
@@ -515,24 +661,30 @@ async function doLogin() {
   err.classList.remove('show');
 
   const outcome = await probeKey(v);
-  if (btn) { btn.disabled = false; btn.textContent = 'Sign In'; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Sign in'; }
 
   if (outcome === 'ok') {
-    sessionStorage.setItem('ak', v);
+    setKey(v, document.getElementById('rememberMe').checked);
+    document.getElementById('keyInput').blur();
     showApp();
     return;
   }
+  showLoginError(outcome);
+  if (FINE_POINTER) document.getElementById('keyInput').focus();
+}
+
+function showLoginError(outcome) {
+  const err = document.getElementById('loginError');
   err.textContent = outcome === 'bad'
     ? 'Incorrect admin key — please try again.'
     : outcome === 'locked'
     ? 'Too many wrong attempts. Wait 15 minutes, then try again.'
-    : 'Cannot reach the admin API. Check that ADMIN_PASSWORD and SUPABASE_SERVICE_KEY are set in Netlify.';
+    : 'Cannot reach the admin server. Check your internet, then tap Sign in again.';
   err.classList.add('show');
-  document.getElementById('keyInput').focus();
 }
 
-// 'ok' | 'bad' | 'error' - distinguishes a wrong password from a server that
-// is not configured yet, so a misconfiguration does not look like a typo.
+// 'ok' | 'bad' | 'locked' | 'error' - distinguishes a wrong password from a
+// server that cannot be reached, so a network problem does not look like a typo.
 async function probeKey(key) {
   try {
     const res = await fetch('/api/admin-api', {
@@ -549,7 +701,10 @@ async function probeKey(key) {
   }
 }
 
-function doLogout() { sessionStorage.removeItem('ak'); location.reload(); }
+function doLogout() {
+  if (!confirm('Log out of the admin?')) return;
+  clearKey(); location.reload();
+}
 
 function showApp() {
   document.getElementById('loginScreen').style.display = 'none';
@@ -563,35 +718,40 @@ async function checkSession() {
   if (new URLSearchParams(location.search).has('key')) {
     history.replaceState(null, '', location.pathname);
   }
-  const key = sessionStorage.getItem('ak');
+  const remembered = !!localStorage.getItem('ak');
+  document.getElementById('rememberMe').checked = remembered;
+  const key = getKey();
   if (!key) return;
 
   // Verified against the server, not against a constant in this file.
-  if (await probeKey(key) === 'ok') {
+  const outcome = await probeKey(key);
+  if (outcome === 'ok') {
     showApp();
+  } else if (outcome === 'bad') {
+    clearKey();   // the key was changed in Netlify
   } else {
-    sessionStorage.removeItem('ak');
+    // No internet or server busy: keep the saved key so one tap retries.
+    document.getElementById('keyInput').value = key;
+    showLoginError(outcome);
   }
 }
 
 // ── DATA HELPER ───────────────────────────────────────────────────────
 //
 // Same call shape as before, but routed through /api/admin-api so the
-// database credentials stay on the server. The password travels in a
-// header and is never stored anywhere but this tab's sessionStorage.
+// database credentials stay on the server.
 
 async function sb(path, method = 'GET', body = null) {
-  const key = sessionStorage.getItem('ak') || '';
   const res = await fetch('/api/admin-api', {
     method:  'POST',
-    headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+    headers: { 'Content-Type': 'application/json', 'x-admin-key': getKey() },
     body:    JSON.stringify({ path, method, body })
   });
 
   const text = await res.text();
   if (res.status === 401) {
     // Password changed or session went stale - back to the login screen.
-    sessionStorage.removeItem('ak');
+    clearKey();
     location.reload();
     throw new Error('Session expired');
   }
@@ -603,6 +763,14 @@ async function sb(path, method = 'GET', body = null) {
 
 async function loadAll() {
   await Promise.all([loadProducts(), loadOrders()]);
+}
+
+async function refreshAll() {
+  const b = document.getElementById('refreshBtn');
+  b.classList.add('spin'); b.disabled = true;
+  await loadAll();
+  b.classList.remove('spin'); b.disabled = false;
+  toast('Up to date', 'ok');
 }
 
 async function loadProducts() {
@@ -628,9 +796,13 @@ function switchTab(t) {
   document.getElementById('tabOrders').style.display   = t === 'orders'   ? '' : 'none';
   document.getElementById('navProd').classList.toggle('active', t === 'products');
   document.getElementById('navOrd').classList.toggle('active', t === 'orders');
+  document.getElementById('tabBtnProd').classList.toggle('active', t === 'products');
+  document.getElementById('tabBtnOrd').classList.toggle('active', t === 'orders');
+  document.getElementById('fab').style.visibility = t === 'products' ? '' : 'hidden';
+  window.scrollTo(0, 0);
 }
 
-// ── PRODUCTS TABLE ────────────────────────────────────────────────────
+// ── PRODUCTS LIST ─────────────────────────────────────────────────────
 
 // How many colour/size combinations of a product are ticked off.
 // Mirrors the storefront: a missing key means available.
@@ -653,43 +825,78 @@ function renderProdStats() {
   const soldOut = products.filter(p => soldOutCount(p) >= variantTotal(p)).length;
   const partial = products.filter(p => { const n = soldOutCount(p); return n > 0 && n < variantTotal(p); }).length;
   document.getElementById('pStats').innerHTML =
-    stat('Total Products', total) + stat('Active', active) +
-    stat('Hidden', total - active) + stat('Partly Sold Out', partial) +
-    stat('Sold Out', soldOut);
+    stat('Products', total) + stat('On show', active) +
+    stat('Hidden', total - active) + stat('Partly sold out', partial) +
+    stat('Sold out', soldOut);
 }
 
 function availCell(p) {
   const gone = soldOutCount(p), all = variantTotal(p);
-  if (!gone)      return `<span style="color:#4ade80;font-size:11px;font-weight:600">All in stock</span>`;
-  if (gone >= all) return `<span style="color:#f87171;font-size:11px;font-weight:700">Sold out</span>`;
-  return `<span style="color:#fbbf24;font-size:11px;font-weight:600">${gone} of ${all} out</span>`;
+  if (!gone)      return `<span style="color:#4ade80;font-size:12px;font-weight:600">All in stock</span>`;
+  if (gone >= all) return `<span style="color:#f87171;font-size:12px;font-weight:700">Sold out</span>`;
+  return `<span style="color:#fbbf24;font-size:12px;font-weight:600">${gone} of ${all} out</span>`;
+}
+
+function thumbHtml(p) {
+  return p.img
+    ? `<img class="thumb" src="${esc(p.img)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="thumb-ph" style="display:none">📷</div>`
+    : '<div class="thumb-ph">📷</div>';
+}
+
+function filteredProducts() {
+  const q = (document.getElementById('prodSearch').value || '').trim().toLowerCase();
+  if (!q) return products;
+  return products.filter(p =>
+    [p.name, p.code, CAT_LABELS[p.cat] || p.cat].some(v => String(v || '').toLowerCase().includes(q)));
 }
 
 function renderProds() {
-  const tb = document.getElementById('prodBody');
-  if (!products.length) {
-    tb.innerHTML = `<tr><td colspan="8" class="loading-cell">No products yet — add your first one!</td></tr>`;
+  const tb    = document.getElementById('prodBody');
+  const cards = document.getElementById('prodCards');
+  const list  = filteredProducts();
+  if (!list.length) {
+    const msg = products.length ? 'No product matches your search.' : 'No products yet — tap “Add product” to add your first one.';
+    tb.innerHTML = `<tr><td colspan="8" class="loading-cell">${msg}</td></tr>`;
+    cards.innerHTML = `<div class="empty">${msg}</div>`;
     return;
   }
-  tb.innerHTML = products.map(p => `
+  // Phone: one tappable card per product.
+  cards.innerHTML = list.map(p => `
+    <button class="p-card" type="button" onclick="openProdModal('${esc(p.id)}')">
+      ${thumbHtml(p)}
+      <div class="p-info">
+        <div class="p-name">${esc(p.name)}</div>
+        <div class="p-meta">${esc(p.code || 'No code')} · ${esc(CAT_LABELS[p.cat] || p.cat)}</div>
+        <div class="p-row">
+          <span class="p-price">฿${Number(p.price || 0).toLocaleString()}</span>
+          ${availCell(p)}
+          ${p.active ? '' : '<span class="badge badge-off">Hidden</span>'}
+          ${p.badge ? `<span class="badge badge-off">${esc(p.badge)}</span>` : ''}
+        </div>
+      </div>
+      <span class="chev">›</span>
+    </button>`).join('');
+  // Computer: the table.
+  tb.innerHTML = list.map(p => `
     <tr>
-      <td>${p.img
-        ? `<img class="thumb" src="${esc(p.img)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="thumb-ph" style="display:none">📷</div>`
-        : '<div class="thumb-ph">📷</div>'}</td>
+      <td>${thumbHtml(p)}</td>
       <td><strong>${esc(p.name)}</strong>${p.badge ? `<div class="td-sub">${esc(p.badge)}</div>` : ''}</td>
       <td>${esc(CAT_LABELS[p.cat] || p.cat)}</td>
-      <td style="font-size:11px;color:rgba(255,255,255,.32)">${esc(p.code || '—')}</td>
-      <td>฿${p.price.toLocaleString()}</td>
+      <td style="font-size:11px;color:rgba(255,255,255,.4)">${esc(p.code || '—')}</td>
+      <td>฿${Number(p.price || 0).toLocaleString()}</td>
       <td>${availCell(p)}</td>
       <td><span class="badge ${p.active ? 'badge-on' : 'badge-off'}">${p.active ? 'Active' : 'Hidden'}</span></td>
       <td><div class="td-actions">
         <button class="btn-ghost" onclick="openProdModal('${esc(p.id)}')">Edit</button>
-        <button class="btn-danger" onclick="delProduct('${esc(p.id)}','${esc(p.name)}')">Delete</button>
+        <button class="btn-danger" onclick="delProduct('${esc(p.id)}')">Delete</button>
       </div></td>
     </tr>`).join('');
 }
 
-// ── PRODUCT MODAL ─────────────────────────────────────────────────────
+// ── PRODUCT FORM ──────────────────────────────────────────────────────
+
+function lockPage(on) { document.body.classList.toggle('locked', !!on); }
+function markDirty() { formDirty = true; }
 
 function openProdModal(id) {
   pendingImg = null;
@@ -705,6 +912,8 @@ function openProdModal(id) {
   document.getElementById('fDesc').value   = p ? (p.description || p.desc || '') : '';
   document.getElementById('fFabric').value = p ? (p.fabric || '') : '';
   document.getElementById('fSizes').value  = p ? (p.sizes || []).join(', ') : '';
+  document.getElementById('imgInput').value = '';
+  document.getElementById('delProdBtn').style.display = p ? '' : 'none';
 
   if (p && p.img) {
     pendingImg = { existingUrl: p.img };
@@ -726,14 +935,22 @@ function openProdModal(id) {
   // mutate the cached products array.
   availState = loadAvailState(p && p.variants);
   buildAvailGrid();
-  document.getElementById('prodModal').classList.add('open');
-  setTimeout(() => document.getElementById('fName').focus(), 100);
+  formDirty = false;
+  const ov = document.getElementById('prodModal');
+  ov.scrollTop = 0;
+  ov.classList.add('open');
+  lockPage(true);
+  if (FINE_POINTER) setTimeout(() => document.getElementById('fName').focus(), 100);
 }
 
-function closeProdModal() {
+// force = true skips the "lose your changes?" question (used after saving).
+function closeProdModal(force) {
+  if (force !== true && formDirty && !confirm('Close without saving?\n\nYour changes to this product will be lost.')) return;
   document.getElementById('prodModal').classList.remove('open');
+  lockPage(false);
   galSession++; galleryBusy = false;
   pendingImg = null;
+  formDirty = false;
 }
 
 function setActive(val) {
@@ -744,6 +961,7 @@ function setActive(val) {
 
 function toggleActive() {
   setActive(document.getElementById('fActive').value !== 'true');
+  markDirty();
 }
 
 // ── COLORS ────────────────────────────────────────────────────────────
@@ -751,7 +969,21 @@ function toggleActive() {
 function colorImgHtml(imgUrl) {
   return imgUrl
     ? `<img src="${esc(imgUrl)}" alt=""/><input type="file" accept="image/*" onchange="uploadColorImg(this)"/>`
-    : `<span style="pointer-events:none">📷</span><input type="file" accept="image/*" onchange="uploadColorImg(this)"/>`;
+    : `<span style="pointer-events:none">📷</span><small>Photo</small><input type="file" accept="image/*" onchange="uploadColorImg(this)"/>`;
+}
+
+// One colour card. Used for both loading a product and "Add a colour".
+function colorRowHtml(c) {
+  return `
+    <div class="color-img${c.img ? ' has' : ''}" data-img="${esc(c.img || '')}" title="Upload photo for this colour">${colorImgHtml(c.img)}</div>
+    <div class="color-main">
+      <input class="fc" type="text" placeholder="Colour name (e.g. Navy)" value="${esc(c.name || '')}" oninput="buildAvailGrid()" autocapitalize="words"/>
+      <div class="color-sub">
+        <input type="color" value="${esc(c.hex || '#888888')}" oninput="syncHexFromPicker(this)" aria-label="Pick swatch colour"/>
+        <input class="hex-in" type="text" maxlength="7" placeholder="#1F2A44" title="Type a colour code, e.g. #1F2A44" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" oninput="syncPickerFromHex(this)" onblur="tidyHex(this)" aria-label="Colour code"/>
+        <button class="color-rm" type="button" onclick="removeColorRow(this)" aria-label="Remove this colour">×</button>
+      </div>
+    </div>`;
 }
 
 // Each row carries a stable key so sold-out flags survive a rename. The key
@@ -761,18 +993,22 @@ function nextVk() { return 'v' + (++vkSeq); }
 
 function buildColorsList(colors) {
   vkSeq = 0;
-  document.getElementById('colorsList').innerHTML = colors.map((c, i) => `
-    <div class="color-row" data-vk="${nextVk()}">
-      <input class="fc" type="text" placeholder="Color name (e.g. Navy)" value="${esc(c.name)}" id="cn${i}" oninput="buildAvailGrid()"/>
-      <input type="color" value="${esc(c.hex || '#000000')}" id="ch${i}" oninput="syncHexFromPicker(this)"/>
-      <input class="hex-in" type="text" maxlength="7" placeholder="#1F2A44" title="Type a colour code, e.g. #1F2A44" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="syncPickerFromHex(this)" onblur="tidyHex(this)"/>
-      <div class="color-img" data-img="${esc(c.img||'')}" title="Upload photo for this color">${colorImgHtml(c.img)}</div>
-      <button class="color-rm" type="button" onclick="this.closest('.color-row').remove();buildAvailGrid()">×</button>
-    </div>`).join('');
+  document.getElementById('colorsList').innerHTML = colors.map(c =>
+    `<div class="color-row" data-vk="${nextVk()}">${colorRowHtml(c)}</div>`).join('');
   // Fill each hex box from its picker (the picker cleans up any odd stored value).
   document.querySelectorAll('#colorsList .color-row').forEach(row => {
     row.querySelector('.hex-in').value = row.querySelector('input[type=color]').value.toUpperCase();
   });
+}
+
+function removeColorRow(btn) {
+  const row  = btn.closest('.color-row');
+  const name = row.querySelector('input.fc').value.trim();
+  const img  = row.querySelector('.color-img').dataset.img;
+  if ((name || img) && !confirm(`Remove the colour "${name || 'with this photo'}"?`)) return;
+  row.remove();
+  buildAvailGrid();
+  markDirty();
 }
 
 // Hex code box <-> colour picker. Accepts "#1F2A44", "1f2a44" or short "#abc".
@@ -810,15 +1046,12 @@ function addColorRow() {
   const div = document.createElement('div');
   div.className = 'color-row';
   div.dataset.vk = nextVk();
-  div.innerHTML = `
-    <input class="fc" type="text" placeholder="Color name" oninput="buildAvailGrid()"/>
-    <input type="color" value="#888888" oninput="syncHexFromPicker(this)"/>
-    <input class="hex-in" type="text" maxlength="7" placeholder="#1F2A44" title="Type a colour code, e.g. #1F2A44" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="syncPickerFromHex(this)" onblur="tidyHex(this)"/>
-    <div class="color-img" data-img="" title="Upload photo for this color"><span style="pointer-events:none">📷</span><input type="file" accept="image/*" onchange="uploadColorImg(this)"/></div>
-    <button class="color-rm" type="button" onclick="this.closest('.color-row').remove();buildAvailGrid()">×</button>`;
+  div.innerHTML = colorRowHtml({ name: '', hex: '#888888', img: '' });
   document.getElementById('colorsList').appendChild(div);
   div.querySelector('.hex-in').value = '#888888';
   buildAvailGrid();
+  markDirty();
+  div.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // `vk` is the in-modal row key used by the availability grid. It is stripped
@@ -841,16 +1074,19 @@ async function uploadColorImg(input) {
   if (!file) return;
   const imgDiv = input.closest('.color-img');
   imgDiv.classList.add('loading');
+  imgDiv.innerHTML = `<span class="spinner" style="margin:0"></span><small>Uploading</small>`;
   try {
     const { base64 } = await resizeEncode(file);
     const url = await uploadToCloudinary(base64);
     imgDiv.dataset.img = url;
-    imgDiv.innerHTML = `<img src="${url}" alt=""/><input type="file" accept="image/*" onchange="uploadColorImg(this)"/>`;
-    toast('Color photo uploaded!', 'ok');
+    markDirty();
+    toast('Colour photo uploaded. Tap Save Product to keep it.', 'ok');
   } catch(e) {
     toast('Upload failed: ' + e.message, 'err');
   }
   imgDiv.classList.remove('loading');
+  imgDiv.classList.toggle('has', !!imgDiv.dataset.img);
+  imgDiv.innerHTML = colorImgHtml(imgDiv.dataset.img);
 }
 
 // ── EXTRA PHOTOS ──────────────────────────────────────────────────────
@@ -860,37 +1096,41 @@ async function uploadColorImg(input) {
 function renderGallery(status) {
   const grid = document.getElementById('galGrid');
   const n = galleryUrls.length;
-  grid.innerHTML = galleryUrls.map((u, i) => `
+  const add = `
+    <label class="gal-add span-all${galleryBusy ? ' busy' : ''}" style="grid-column:1/-1">
+      <span class="spinner"></span>
+      <span style="pointer-events:none">${esc(status || (n ? '＋ Add more photos' : '＋ Add photos from your phone'))}</span>
+      <input type="file" accept="image/*" multiple onchange="galAdd(this)"/>
+    </label>`;
+  grid.innerHTML = add + (n ? galleryUrls.map((u, i) => `
     <div class="gal-item">
       <img src="${esc(u)}" alt="" loading="lazy"/>
       <span class="gal-num">${i + 1}</span>
-      <button class="gal-x" type="button" title="Remove this photo" onclick="galRemove(${i})">×</button>
+      <button class="gal-x" type="button" title="Remove this photo" aria-label="Remove photo ${i + 1}" onclick="galRemove(${i})"><span>×</span></button>
       <div class="gal-move">
-        <button type="button" title="Move earlier" onclick="galMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>◀</button>
-        <button type="button" title="Move later" onclick="galMove(${i},1)" ${i === n - 1 ? 'disabled' : ''}>▶</button>
+        <button type="button" title="Move earlier" aria-label="Move earlier" onclick="galMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>◀</button>
+        <button type="button" title="Move later" aria-label="Move later" onclick="galMove(${i},1)" ${i === n - 1 ? 'disabled' : ''}>▶</button>
       </div>
-    </div>`).join('') + `
-    <div class="gal-add${galleryBusy ? ' busy' : ''}">
-      <span style="font-size:22px;pointer-events:none">＋</span>
-      <span style="pointer-events:none">${esc(status || 'Add photos')}</span>
-      <input type="file" accept="image/*" multiple onchange="galAdd(this)"/>
-    </div>`;
+    </div>`).join('') : '<div class="gal-empty">No extra photos yet.</div>');
 }
 
 function galMove(i, d) {
   const j = i + d;
   if (j < 0 || j >= galleryUrls.length) return;
   [galleryUrls[i], galleryUrls[j]] = [galleryUrls[j], galleryUrls[i]];
+  markDirty();
   renderGallery();
 }
 
 function galRemove(i) {
+  if (!confirm(`Remove photo ${i + 1}?`)) return;
   galleryUrls.splice(i, 1);
+  markDirty();
   renderGallery();
 }
 
 async function galAdd(input) {
-  const files = Array.from(input.files || []).filter(f => f.type.startsWith('image/'));
+  const files = Array.from(input.files || []).filter(f => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
   if (!files.length) return;
   const session = galSession;
   galleryBusy = true;
@@ -903,6 +1143,7 @@ async function galAdd(input) {
       const url = await uploadToCloudinary(base64);
       if (session !== galSession) return;
       galleryUrls.push(url);
+      markDirty();
       ok++;
     } catch (e) {
       failed++;
@@ -969,7 +1210,7 @@ function buildAvailGrid() {
 
   // Nothing to lay out against yet.
   if (!colors.length && !sizes.length) {
-    grid.innerHTML = `<div class="avail-empty">Add a size or a colour above and the availability grid appears here.</div>`;
+    grid.innerHTML = `<div class="avail-empty">Add sizes and colours above and the stock table appears here.</div>`;
     actions.style.display = 'none';
     return;
   }
@@ -986,21 +1227,21 @@ function buildAvailGrid() {
   availCols = cols;
 
   const head = cols.map((s, ci) =>
-    `<th class="avail-hdr" title="Click to mark this size sold out in every colour"
+    `<th class="avail-hdr" title="Tap to mark this size sold out in every colour"
        onclick="toggleAvailCol(${ci})">${esc(s || 'One Size')}</th>`).join('');
   const body = rows.map((c, ri) => {
     const cells = cols.map(s => {
       const on = variantAvailable(availState, c.vk, s);
-      return `<td class="${on ? '' : 'off'}">
+      return `<td class="${on ? '' : 'off'}"><label class="avail-cell">
         <input type="checkbox" ${on ? 'checked' : ''}
           data-vk="${esc(c.vk)}" data-size="${esc(s)}"
           onchange="onAvailToggle(this)"/>
-      </td>`;
+      </label></td>`;
     }).join('');
     const swatch = colors.length
       ? `<span class="avail-sw" style="background:${esc(c.hex || '#888')}"></span>`
       : '';
-    return `<tr><td class="avail-col avail-hdr" title="Click to mark this colour sold out in every size"
+    return `<tr><td class="avail-col avail-hdr" title="Tap to mark this colour sold out in every size"
       onclick="toggleAvailRow(${ri})">${swatch}${esc(c.name || 'All')}</td>${cells}</tr>`;
   }).join('');
 
@@ -1013,12 +1254,13 @@ function buildAvailGrid() {
 function onAvailToggle(box) {
   writeAvail(box.dataset.vk, box.dataset.size, box.checked);
   box.closest('td').classList.toggle('off', !box.checked);
+  markDirty();
 }
 
 // ── ROW / COLUMN TOGGLES ──────────────────────────────────────────────
 //
-// Clicking a colour name clears that whole colour; clicking a size heading
-// clears that size across every colour. Clicking again puts it back, so the
+// Tapping a colour name clears that whole colour; tapping a size heading
+// clears that size across every colour. Tapping again puts it back, so the
 // same control both marks sold out and restores.
 //
 // Looked up by index rather than by name: sizes and colours are free text
@@ -1091,7 +1333,7 @@ function getVariants() {
   return out;
 }
 
-// ── IMAGE ─────────────────────────────────────────────────────────────
+// ── MAIN IMAGE ────────────────────────────────────────────────────────
 
 function onImagePick(e) {
   const file = e.target.files[0];
@@ -1101,7 +1343,8 @@ function onImagePick(e) {
     document.getElementById('imgPreview').src      = dataUrl;
     document.getElementById('uploadArea').style.display  = 'none';
     document.getElementById('previewWrap').style.display = 'flex';
-  }).catch(err => toast('Image error: ' + err.message, 'err'));
+    markDirty();
+  }).catch(err => toast('Image error: ' + (err && err.message || 'could not read this photo'), 'err'));
 }
 
 function clearImg() {
@@ -1109,6 +1352,7 @@ function clearImg() {
   document.getElementById('imgInput').value = '';
   document.getElementById('uploadArea').style.display  = '';
   document.getElementById('previewWrap').style.display = 'none';
+  markDirty();
 }
 
 function resizeEncode(file) {
@@ -1129,12 +1373,14 @@ function resizeEncode(file) {
         const dataUrl  = canvas.toDataURL('image/jpeg', 0.88);
         const base64   = dataUrl.split(',')[1];
         const filename = file.name.replace(/\.[^.]+$/, '') + '_' + Date.now() + '.jpg';
+        // Let the phone free the full-size photo straight away.
+        canvas.width = canvas.height = 0;
         resolve({ base64, filename, dataUrl });
       };
-      img.onerror = reject;
+      img.onerror = () => reject(new Error('could not read this photo'));
       img.src = ev.target.result;
     };
-    reader.onerror = reject;
+    reader.onerror = () => reject(new Error('could not read this photo'));
     reader.readAsDataURL(file);
   });
 }
@@ -1155,16 +1401,17 @@ async function uploadToCloudinary(base64) {
 async function saveProduct() {
   const name  = document.getElementById('fName').value.trim();
   const price = parseFloat(document.getElementById('fPrice').value);
-  if (!name)        { toast('Product name is required', 'err'); return; }
-  if (isNaN(price)) { toast('Price is required', 'err'); return; }
+  if (!name)        { toast('Please type a product name', 'err'); focusField('fName'); return; }
+  if (isNaN(price)) { toast('Please type a price', 'err'); focusField('fPrice'); return; }
   const badHex = Array.from(document.querySelectorAll('#colorsList .hex-in')).find(b => !parseHex(b.value));
   if (badHex) {
-    badHex.classList.add('bad'); badHex.focus();
+    badHex.classList.add('bad'); badHex.scrollIntoView({ behavior: 'smooth', block: 'center' });
     toast('Colour code must look like #1F2A44 (6 characters, 0-9 and A-F)', 'err');
     return;
   }
 
   if (galleryBusy) { toast('Photos are still uploading. Wait a moment, then save.', 'err'); return; }
+  if (document.querySelector('#colorsList .color-img.loading')) { toast('A colour photo is still uploading. Wait a moment, then save.', 'err'); return; }
 
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
@@ -1172,7 +1419,7 @@ async function saveProduct() {
   try {
     let imgUrl = '';
     if (pendingImg?.isNew) {
-      btn.textContent = 'Uploading image…';
+      btn.textContent = 'Uploading photo…';
       imgUrl = await uploadToCloudinary(pendingImg.base64);
       pendingImg = { existingUrl: imgUrl }; // prevent re-upload if save fails and user retries
     } else if (pendingImg?.existingUrl) {
@@ -1203,8 +1450,8 @@ async function saveProduct() {
       await sb('products', 'POST', payload);
     }
 
-    toast(id ? 'Product updated!' : 'Product added!', 'ok');
-    closeProdModal();
+    toast(id ? 'Saved ✓ Product updated' : 'Saved ✓ Product added', 'ok');
+    closeProdModal(true);
     await loadProducts();
   } catch(e) {
     toast('Error: ' + e.message, 'err');
@@ -1214,16 +1461,33 @@ async function saveProduct() {
   }
 }
 
-async function delProduct(id, name) {
-  if (!confirm(`Delete "${name}"?\n\nThis cannot be undone.`)) return;
+function focusField(id) {
+  const el = document.getElementById(id);
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => el.focus(), 300);
+}
+
+// Looks the name up from the list so a name with a quote in it cannot
+// break the button.
+async function delProduct(id) {
+  const p = products.find(x => x.id === id);
+  const name = p ? p.name : 'this product';
+  if (!confirm(`Delete "${name}"?\n\nThis cannot be undone.`)) return false;
   try {
     await sb('products?id=eq.' + id, 'DELETE');
     toast('Product deleted.', 'info');
     await loadProducts();
-  } catch(e) { toast('Error: ' + e.message, 'err'); }
+    return true;
+  } catch(e) { toast('Error: ' + e.message, 'err'); return false; }
 }
 
-// ── ORDERS TABLE ──────────────────────────────────────────────────────
+async function delProductFromForm() {
+  const id = document.getElementById('fId').value;
+  if (!id) return;
+  if (await delProduct(id)) closeProdModal(true);
+}
+
+// ── ORDERS LIST ───────────────────────────────────────────────────────
 
 let showAbandoned = false;
 
@@ -1245,52 +1509,65 @@ function renderOrdStats() {
   const revenue   = visible.reduce((s, o) => s + (o.total || 0), 0);
   const abandoned = orders.filter(isAbandoned).length;
   document.getElementById('oStats').innerHTML =
-    stat('Paid Orders', visible.length) + stat('Pending / Processing', pending) +
-    stat('Shipped', shipped) + stat('Revenue (฿)', revenue.toLocaleString()) +
+    stat('Orders', visible.length) + stat('To do', pending) +
+    stat('Shipped', shipped) + stat('Revenue ฿', revenue.toLocaleString()) +
     (abandoned ? stat('Abandoned', abandoned) : '');
+}
+
+function itemsText(o) {
+  return Array.isArray(o.items)
+    ? o.items.map(i => `${i.name}${i.size ? ' · ' + i.size : ''}${i.qty > 1 ? ' ×' + i.qty : ''}`).join(', ')
+    : (o.items || '—');
 }
 
 function renderOrds() {
   const tb = document.getElementById('ordBody');
+  const cards = document.getElementById('ordCards');
   const visible = showAbandoned ? orders : orders.filter(o => !isAbandoned(o));
   if (!visible.length) {
-    tb.innerHTML = `<tr><td colspan="8" class="loading-cell">${showAbandoned ? 'No orders yet.' : 'No paid orders yet.'}</td></tr>`;
+    const msg = showAbandoned ? 'No orders yet.' : 'No orders yet.';
+    tb.innerHTML = `<tr><td colspan="8" class="loading-cell">${msg}</td></tr>`;
+    cards.innerHTML = `<div class="empty">${msg}</div>`;
     return;
   }
+  // Phone: one tappable card per order.
+  cards.innerHTML = visible.map(o => {
+    const st = o.status || 'Pending';
+    return `<button class="o-card${showAbandoned && isAbandoned(o) ? ' dim' : ''}" type="button" onclick="openOrdModal('${esc(o.id)}')">
+      <div class="o-top">
+        <span class="o-name">${esc(o.customer_name || 'Guest')}</span>
+        <span class="o-total">฿${(o.total || 0).toLocaleString()}</span>
+      </div>
+      <div class="o-items">${esc(itemsText(o))}</div>
+      <div class="o-bottom">
+        <span class="pill" style="${statusStyle(st)}">${esc(st)}</span>
+        <span>${esc(o.date || '')}</span>
+      </div>
+    </button>`;
+  }).join('');
+  // Computer: the table.
   tb.innerHTML = visible.map(o => {
-    const items = Array.isArray(o.items)
-      ? o.items.map(i => `${i.name}${i.size ? ' · ' + i.size : ''}${i.qty > 1 ? ' ×' + i.qty : ''}`).join(', ')
-      : (o.items || '—');
     const st  = o.status || 'Pending';
-    const cls = 's-' + st.replace(/\s+/g, '');
-    return `<tr class="tr-clickable" onclick="openOrdModal('${esc(o.id)}')">
-      <td style="font-family:monospace;font-size:11px;color:rgba(255,255,255,.3)">${esc(o.order_id || o.id)}</td>
+    return `<tr class="tr-clickable"${showAbandoned && isAbandoned(o) ? ' style="opacity:.4"' : ''} onclick="openOrdModal('${esc(o.id)}')">
+      <td style="font-family:monospace;font-size:11px;color:rgba(255,255,255,.4)">${esc(o.order_id || o.id)}</td>
       <td>
         <div>${esc(o.customer_name || 'Guest')}</div>
         ${o.email ? `<div class="td-sub">${esc(o.email)}</div>` : ''}
       </td>
-      <td style="font-size:11px;color:rgba(255,255,255,.55);max-width:180px;white-space:normal;line-height:1.5">${esc(o.address || '—')}</td>
-      <td style="font-size:12px;max-width:180px;white-space:normal">${esc(items)}</td>
+      <td style="font-size:11px;color:rgba(255,255,255,.6);max-width:180px;white-space:normal;line-height:1.5">${esc(o.address || '—')}</td>
+      <td style="font-size:12px;max-width:180px;white-space:normal">${esc(itemsText(o))}</td>
       <td><strong>฿${(o.total||0).toLocaleString()}</strong></td>
-      <td><span class="badge ${cls === 's-Pending' ? 'badge-off' : ''}" style="font-size:10px;padding:3px 9px;border-radius:999px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:transparent;border:1px solid;${statusStyle(st)}">${esc(st)}</span></td>
-      <td style="font-size:11px;color:rgba(255,255,255,.32)">${esc(o.date || '—')}</td>
-      <td onclick="event.stopPropagation()"><button class="btn-danger" onclick="delOrder('${esc(o.id)}','${esc(o.order_id||o.id)}')">Delete</button></td>
+      <td><span class="pill" style="${statusStyle(st)}">${esc(st)}</span></td>
+      <td style="font-size:11px;color:rgba(255,255,255,.4)">${esc(o.date || '—')}</td>
+      <td onclick="event.stopPropagation()"><button class="btn-danger" onclick="delOrder('${esc(o.id)}')">Delete</button></td>
     </tr>`;
   }).join('');
-
-  // dim abandoned rows if showing mixed
-  if (showAbandoned) {
-    visible.forEach((o, i) => {
-      if (isAbandoned(o)) {
-        const row = tb.querySelectorAll('tr')[i];
-        if (row) row.style.opacity = '0.4';
-      }
-    });
-  }
 }
 
-async function delOrder(id, orderId) {
-  if (!confirm(`Delete order "${orderId}"?\n\nThis cannot be undone.`)) return;
+async function delOrder(id) {
+  const o = orders.find(x => x.id === id);
+  const label = o ? (o.order_id || o.id) : id;
+  if (!confirm(`Delete order "${label}"?\n\nThis cannot be undone.`)) return;
   try {
     await sb('orders?id=eq.' + id, 'DELETE');
     toast('Order deleted.', 'info');
@@ -1298,33 +1575,30 @@ async function delOrder(id, orderId) {
   } catch(e) { toast('Error: ' + e.message, 'err'); }
 }
 
-async function changeStatus(id, sel) {
-  const status = sel.value;
-  sel.className = 'status-sel s-' + status.replace(/\s+/g, '');
-  try {
-    await sb('orders?id=eq.' + id, 'PATCH', { status });
-    toast('Status → ' + status, 'ok');
-    const o = orders.find(x => x.id === id);
-    if (o) { o.status = status; renderOrdStats(); }
-  } catch(e) { toast('Error: ' + e.message, 'err'); }
-}
-
-// ── ORDER DETAIL MODAL ────────────────────────────────────────────────
+// ── ORDER DETAILS ─────────────────────────────────────────────────────
 
 let currentOrdId = null;
 
 function statusStyle(st) {
   const map = {
-    Pending:    'color:#fbbf24;border-color:rgba(251,191,36,.35)',
-    'Awaiting payment': 'color:#fb923c;border-color:rgba(251,146,60,.35)',
-    'Payment failed':   'color:#f87171;border-color:rgba(248,113,113,.35)',
-    Processing: 'color:#60a5fa;border-color:rgba(96,165,250,.35)',
-    Shipped:    'color:#a78bfa;border-color:rgba(167,139,250,.35)',
-    Delivered:  'color:#4ade80;border-color:rgba(74,222,128,.35)',
-    Cancelled:  'color:#f87171;border-color:rgba(248,113,113,.35)',
-    Expired:    'color:rgba(255,255,255,.45);border-color:rgba(255,255,255,.18)'
+    Pending:    'color:#fbbf24;border-color:rgba(251,191,36,.4)',
+    'Awaiting payment': 'color:#fb923c;border-color:rgba(251,146,60,.4)',
+    'Payment failed':   'color:#f87171;border-color:rgba(248,113,113,.4)',
+    Processing: 'color:#60a5fa;border-color:rgba(96,165,250,.4)',
+    Shipped:    'color:#a78bfa;border-color:rgba(167,139,250,.4)',
+    Delivered:  'color:#4ade80;border-color:rgba(74,222,128,.4)',
+    Cancelled:  'color:#f87171;border-color:rgba(248,113,113,.4)',
+    Expired:    'color:rgba(255,255,255,.55);border-color:rgba(255,255,255,.2)'
   };
-  return map[st] || 'color:rgba(255,255,255,.4);border-color:rgba(255,255,255,.15)';
+  return map[st] || 'color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.2)';
+}
+
+// Thai numbers like 081 234 5678 become 66812345678 for WhatsApp.
+function waNumber(phone) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('0')) d = '66' + d.slice(1);
+  return d.length >= 8 ? d : '';
 }
 
 function openOrdModal(id) {
@@ -1339,15 +1613,23 @@ function openOrdModal(id) {
   document.getElementById('omEmail').textContent    = o.email || '—';
   document.getElementById('omPhone').textContent    = o.phone || '—';
 
+  // One-tap contact buttons
+  const wa = waNumber(o.phone);
+  const tel = String(o.phone || '').replace(/[^\d+]/g, '');
+  document.getElementById('omContact').innerHTML =
+    (tel ? `<a class="btn-soft" href="tel:${esc(tel)}">📞 Call</a>` : '') +
+    (wa  ? `<a class="btn-soft" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : '') +
+    (o.email ? `<a class="btn-soft" href="mailto:${esc(o.email)}">✉️ Email</a>` : '');
+
   // Status badge
   const st = o.status || 'Pending';
-  document.getElementById('omStatus').innerHTML = `<span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid;${statusStyle(st)}">${esc(st)}</span>`;
+  document.getElementById('omStatus').innerHTML = `<span class="pill" style="${statusStyle(st)}">${esc(st)}</span>`;
 
   // Address — split by comma for readability
   const addrParts = (o.address || '').split(',').map(s => s.trim()).filter(Boolean);
   document.getElementById('omAddress').innerHTML = addrParts.length
     ? addrParts.map(p => `<div>${esc(p)}</div>`).join('')
-    : '<div style="color:rgba(255,255,255,.25)">No address recorded</div>';
+    : '<div style="color:rgba(255,255,255,.4)">No address recorded</div>';
 
   // Items
   let itemsHtml = '';
@@ -1355,50 +1637,54 @@ function openOrdModal(id) {
     itemsHtml = o.items.map(i => `
       <div class="ord-item">
         <span>${esc(i.name)}${i.size ? ' · ' + esc(i.size) : ''}${i.color ? ' · ' + esc(i.color) : ''}</span>
-        <span style="color:rgba(255,255,255,.4)">×${i.qty || 1}</span>
+        <span style="color:rgba(255,255,255,.55);flex-shrink:0">×${i.qty || 1}</span>
       </div>`).join('');
   } else if (o.items) {
     itemsHtml = `<div class="ord-item"><span>${esc(o.items)}</span></div>`;
   } else {
-    itemsHtml = '<div style="color:rgba(255,255,255,.25);font-size:13px">No item details recorded</div>';
+    itemsHtml = '<div style="color:rgba(255,255,255,.4);font-size:15px">No item details recorded</div>';
   }
   document.getElementById('omItems').innerHTML = itemsHtml;
 
   // Status selector
   const sel = document.getElementById('omStatusSel');
-  sel.className = 'status-sel s-' + st.replace(/\s+/g, '');
+  sel.className = 'status-sel ord-status-sel s-' + st.replace(/\s+/g, '');
   sel.innerHTML = ['Pending','Awaiting payment','Payment failed','Processing','Shipped','Delivered','Cancelled','Expired']
-    .map(s => `<option${o.status===s?' selected':''}>${s}</option>`).join('');
+    .map(s => `<option${st===s?' selected':''}>${s}</option>`).join('');
   sel.dataset.ordId = id;
 
   // Delete button
-  document.getElementById('omDelBtn').onclick = () => {
-    closeOrdModal();
-    delOrder(id, o.order_id || id);
+  document.getElementById('omDelBtn').onclick = async () => {
+    const before = orders.length;
+    await delOrder(id);
+    if (orders.length < before) closeOrdModal();
   };
 
-  document.getElementById('ordModal').classList.add('open');
+  const ov = document.getElementById('ordModal');
+  ov.scrollTop = 0;
+  ov.classList.add('open');
+  lockPage(true);
 }
 
 function closeOrdModal() {
   document.getElementById('ordModal').classList.remove('open');
+  lockPage(false);
   currentOrdId = null;
 }
 
 async function changeStatusFromModal(sel) {
   const id     = sel.dataset.ordId;
   const status = sel.value;
-  sel.className = 'status-sel s-' + status.replace(/\s+/g, '');
+  sel.className = 'status-sel ord-status-sel s-' + status.replace(/\s+/g, '');
   try {
     await sb('orders?id=eq.' + id, 'PATCH', { status });
-    toast('Status → ' + status, 'ok');
+    toast('Status changed to ' + status, 'ok');
     const o = orders.find(x => x.id === id);
     if (o) {
       o.status = status;
       renderOrds();
       renderOrdStats();
-      // refresh status badge in modal
-      document.getElementById('omStatus').innerHTML = `<span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid;${statusStyle(status)}">${esc(status)}</span>`;
+      document.getElementById('omStatus').innerHTML = `<span class="pill" style="${statusStyle(status)}">${esc(status)}</span>`;
     }
   } catch(e) { toast('Error: ' + e.message, 'err'); }
 }
@@ -1410,21 +1696,27 @@ function stat(label, value) {
 }
 
 function esc(s) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
-let toastId = 0;
 function toast(msg, type = 'info') {
   const ct = document.getElementById('toastCt');
   const el = document.createElement('div');
   el.className = `toast toast-${type === 'ok' ? 'ok' : type === 'err' ? 'err' : 'info'}`;
   el.textContent = msg;
   ct.appendChild(el);
+  while (ct.children.length > 3) ct.firstChild.remove();
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
-  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 3600);
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, type === 'err' ? 6000 : 3600);
 }
 
-// Drag-and-drop
+// Any typing or picking in the product form counts as a change.
+['input', 'change'].forEach(ev =>
+  document.getElementById('prodForm').addEventListener(ev, e => {
+    if (e.target.type !== 'file') markDirty();
+  }));
+
+// Drag-and-drop a main photo (computer)
 const ua = document.getElementById('uploadArea');
 ua.addEventListener('dragover', e => { e.preventDefault(); ua.classList.add('drag'); });
 ua.addEventListener('dragleave', () => ua.classList.remove('drag'));
@@ -1434,9 +1726,14 @@ ua.addEventListener('drop', e => {
   if (f?.type.startsWith('image/')) onImagePick({ target: { files: [f] } });
 });
 
-// Close modal on backdrop click
+// Computer: click outside the form or press Esc to close it.
 document.getElementById('prodModal').addEventListener('click', e => {
   if (e.target === document.getElementById('prodModal')) closeProdModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (document.getElementById('ordModal').classList.contains('open')) closeOrdModal();
+  else if (document.getElementById('prodModal').classList.contains('open')) closeProdModal();
 });
 
 checkSession();
@@ -1452,6 +1749,3 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
-
-
-
