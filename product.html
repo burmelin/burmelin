@@ -89,6 +89,8 @@ button{cursor:pointer;font-family:inherit}
 .prod-price{font-size:28px;font-weight:700;color:var(--ink);margin-bottom:20px}
 .prod-gold-line{width:40px;height:2px;background:var(--gold);margin-bottom:20px}
 .prod-desc{font-size:14px;color:var(--muted);line-height:1.8;margin-bottom:28px}
+.prod-fabric{font-size:13px;color:var(--ink);margin:-16px 0 28px;letter-spacing:.02em}
+.prod-fabric strong{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.12em;color:var(--muted);margin-right:6px}
 
 .prod-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
 .prod-colors{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}
@@ -283,6 +285,7 @@ src="https://www.facebook.com/tr?id=1016610101191905&ev=PageView&noscript=1"
           <div class="prod-price" id="prodPrice"></div>
           <div class="prod-gold-line"></div>
           <p class="prod-desc" id="prodDesc"></p>
+          <p class="prod-fabric" id="prodFabric" style="display:none"><strong>Fabric</strong><span id="prodFabricText"></span></p>
 
           <!-- COLORS -->
           <div id="colorSection" style="display:none">
@@ -504,6 +507,7 @@ function renderProduct() {
       description: p.description || `${p.name} by BURMELIN`,
       image: images.slice(0, 6),
       sku: p.code || String(p.id),
+      ...(p.fabric ? { material: p.fabric } : {}),
       brand: { '@type': 'Brand', name: 'BURMELIN' },
       offers: {
         '@type': 'Offer',
@@ -528,6 +532,10 @@ function renderProduct() {
   document.getElementById('prodPrice').textContent      = '฿' + p.price.toLocaleString();
   document.getElementById('prodDesc').textContent       = p.description || '';
   document.getElementById('detailsBody').textContent    = p.description || 'Premium quality garment from BURMELIN.';
+  if (p.fabric) {
+    document.getElementById('prodFabricText').textContent = p.fabric;
+    document.getElementById('prodFabric').style.display = '';
+  }
 
   // Gallery
   const imgs = [];

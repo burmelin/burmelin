@@ -384,6 +384,10 @@ select.fc{cursor:pointer}
           <textarea class="fc" id="fDesc" placeholder="Product description…"></textarea>
         </div>
         <div class="fg span2">
+          <label>Fabric</label>
+          <input class="fc" id="fFabric" type="text" maxlength="120" placeholder="e.g. 100% Linen  or  80% Linen, 20% Cotton"/>
+        </div>
+        <div class="fg span2">
           <label>Sizes (comma-separated)</label>
           <input class="fc" id="fSizes" type="text" placeholder="XS, S, M, L, XL, XXL" oninput="buildAvailGrid()"/>
         </div>
@@ -676,6 +680,7 @@ function openProdModal(id) {
   document.getElementById('fPrice').value  = p ? p.price : '';
   document.getElementById('fBadge').value  = p ? (p.badge || '') : '';
   document.getElementById('fDesc').value   = p ? (p.description || p.desc || '') : '';
+  document.getElementById('fFabric').value = p ? (p.fabric || '') : '';
   document.getElementById('fSizes').value  = p ? (p.sizes || []).join(', ') : '';
 
   if (p && p.img) {
@@ -1088,6 +1093,7 @@ async function saveProduct() {
       name,
       price,
       description: document.getElementById('fDesc').value.trim(),
+      fabric: document.getElementById('fFabric').value.trim(),
       cat:    document.getElementById('fCat').value,
       img:    imgUrl,
       active: document.getElementById('fActive').value === 'true',
