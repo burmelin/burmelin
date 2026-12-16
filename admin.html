@@ -5,6 +5,16 @@
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>BURMELIN Admin</title>
+<!-- Installable as a home-screen app. Only this page links the manifest and
+     registers the service worker, so the shop pages are not affected. -->
+<link rel="manifest" href="/admin.webmanifest"/>
+<meta name="theme-color" content="#16161d"/>
+<link rel="icon" type="image/png" href="/admin-icon-192.png" sizes="192x192"/>
+<link rel="apple-touch-icon" href="/admin-apple-touch-icon.png"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="BM Admin"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f13;color:#e8e8f0;min-height:100vh}
@@ -1286,6 +1296,15 @@ document.getElementById('prodModal').addEventListener('click', e => {
 });
 
 checkSession();
+</script>
+<script>
+// Home-screen app support. The service worker caches nothing (see admin-sw.js);
+// it only shows an "offline" note when there is no internet.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin' }).catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
