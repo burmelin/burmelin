@@ -872,7 +872,7 @@ src="https://www.facebook.com/tr?id=1016610101191905&ev=PageView&noscript=1"
   <div class="modal" id="modal">
     <button class="modal-close" onclick="closeModal()"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-inner">
-      <div class="modal-gallery"><img id="modalImg" class="modal-main-img" src="" alt=""/></div>
+      <div class="modal-gallery"><img id="modalImg" class="modal-main-img" src="" alt=""/><div id="modalGal" style="display:none"></div></div>
       <div class="modal-body">
         <div id="modalCat" class="modal-cat"></div>
         <h2 id="modalName" class="modal-name"></h2>
@@ -904,6 +904,7 @@ src="https://www.facebook.com/tr?id=1016610101191905&ev=PageView&noscript=1"
 
 <div class="toast" id="toast"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span id="toastMsg"> Added to cart</span></div>
 
+<script src="/gallery.js"></script>
 <script>
 function openMenu(){
   const menu = document.getElementById('sideMenu');
@@ -1237,6 +1238,23 @@ function orderWhatsApp(){
   fetch('/order-api/whatsapp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart})}).catch(()=>{});
 }
 
+// Extra photos (angles, close-ups, model shots) set in the admin page.
+// A product without them keeps its single photo, exactly as before.
+let modalGal=null,modalGalOn=false;
+function showModalPhotos(p,firstImg){
+  const img=document.getElementById('modalImg'),box=document.getElementById('modalGal');
+  const extra=Array.isArray(p.gallery)?p.gallery.filter(Boolean):[];
+  modalGalOn=extra.length>0&&!!window.BGallery;
+  img.style.display=modalGalOn?'none':'';
+  box.style.display=modalGalOn?'':'none';
+  if(!modalGalOn){img.src=firstImg;return;}
+  if(!modalGal)modalGal=BGallery.create(box,{imgClass:'modal-main-img',thumbs:'desktop',alt:p.name});
+  modalGal.set(BGallery.photoList(firstImg||p.img,extra),p.name);
+}
+function showColorPhoto(src){
+  if(modalGalOn&&modalGal)modalGal.setFirst(src);
+  else document.getElementById('modalImg').src=src;
+}
 function openModal(index){
   selectedColorIndex=0;currentProduct=null;
   const p=PRODUCTS[index];
@@ -1253,7 +1271,7 @@ function openModal(index){
   selectedSize=pick?pick.size:(sizes[0]||'');
   const startC=colors[selectedColorIndex]||colors[0];
   const firstImg=(startC&&startC.img)?startC.img:(p.img||'');
-  document.getElementById('modalImg').src=firstImg;
+  showModalPhotos(p,firstImg);
   document.getElementById('modalCat').textContent=CAT_LABELS_H[p.cat]||p.cat;
   document.getElementById('modalName').textContent=p.name;
   document.getElementById('modalPrice').textContent='฿'+p.price.toLocaleString();
@@ -1337,7 +1355,7 @@ function selectColor(i){
   selectedColorIndex=i;
   document.querySelectorAll('.modal-swatch').forEach((s,idx)=>s.classList.toggle('active',idx===i));
   if(cp&&cp.colors&&cp.colors[i]){
-    if(cp.colors[i].img)document.getElementById('modalImg').src=cp.colors[i].img;
+    if(cp.colors[i].img)showColorPhoto(cp.colors[i].img);
     const nameEl=document.getElementById('modalColorName');
     if(nameEl)nameEl.textContent=cp.colors[i].name+(cp.colors[i].colorNo?' (No. '+cp.colors[i].colorNo+')':'');
   }

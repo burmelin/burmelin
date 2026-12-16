@@ -148,6 +148,21 @@ select.fc{cursor:pointer}
 .color-img input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .color-img.loading{opacity:.45;pointer-events:none}
 
+/* EXTRA PHOTOS (gallery) */
+.gal-help{font-size:11px;color:rgba(255,255,255,.38);line-height:1.5;margin:-2px 0 4px}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.gal-item{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#0f0f13;border:1px solid rgba(255,255,255,.1)}
+.gal-item img{width:100%;height:100%;object-fit:cover;display:block}
+.gal-num{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:700;border-radius:10px;padding:2px 7px}
+.gal-x{position:absolute;top:4px;right:4px;width:24px;height:24px;border:none;border-radius:50%;background:rgba(0,0,0,.7);color:#f87171;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+.gal-move{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:4px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.gal-move button{width:30px;height:26px;border:none;border-radius:6px;background:rgba(255,255,255,.88);color:#111;font-size:13px;font-weight:700}
+.gal-move button:disabled{opacity:.25}
+.gal-add{position:relative;aspect-ratio:3/4;border:2px dashed rgba(255,255,255,.15);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:rgba(255,255,255,.55);font-size:11px;text-align:center;padding:6px;cursor:pointer}
+.gal-add:hover{border-color:#0054A5}
+.gal-add input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.gal-add.busy{pointer-events:none;opacity:.6}
+
 /* AVAILABILITY MATRIX */
 .avail-hint{font-size:11px;color:rgba(255,255,255,.3);margin-bottom:10px;line-height:1.6}
 .avail-empty{font-size:12px;color:rgba(255,255,255,.25);padding:14px;border:1px dashed rgba(255,255,255,.1);border-radius:8px;text-align:center}
@@ -397,6 +412,11 @@ select.fc{cursor:pointer}
           <button class="add-color" type="button" onclick="addColorRow()">+ Add color</button>
         </div>
         <div class="fg span2">
+          <label>Extra photos (all colours)</label>
+          <div class="gal-help">Angles, close-ups, model shots. Shoppers see the chosen colour's photo first, then these, in this order. Pick several at once. Use ◀ ▶ to change the order.</div>
+          <div class="gal-grid" id="galGrid"></div>
+        </div>
+        <div class="fg span2">
           <label>Availability</label>
           <div class="avail-hint">Tick a box to keep that colour and size on sale. Untick it to show the customer &ldquo;Sold Out&rdquo;. Anything you add later starts ticked.<br/>Click a <strong>colour name</strong> to sell out that whole colour, or a <strong>size heading</strong> to sell out that size in every colour. Click it again to put it back.</div>
           <div id="availGrid"></div>
@@ -477,6 +497,9 @@ const CAT_LABELS = {polo:'Polo Shirt',tshirt:'T-Shirt',pants:'Linen Pants',jeans
 
 let products = [], orders = [];
 let pendingImg = null; // {base64, filename, isNew} | {existingUrl} | null
+let galleryUrls = [];  // extra photos for the product being edited, in order
+let galleryBusy = false;
+let galSession = 0;    // bumps each time the product form opens, so a late upload can't land on another product
 
 // ── AUTH ──────────────────────────────────────────────────────────────
 
@@ -693,6 +716,10 @@ function openProdModal(id) {
     document.getElementById('previewWrap').style.display = 'none';
   }
 
+  galleryUrls = (p && Array.isArray(p.gallery)) ? p.gallery.filter(Boolean).slice() : [];
+  galleryBusy = false;
+  galSession++;
+  renderGallery();
   setActive(p ? p.active !== false : true);
   buildColorsList(p ? (p.colors || []) : [{name:'', hex:'#000000'}]);
   // Re-keyed onto the colour rows, and copied so editing the grid cannot
@@ -705,6 +732,7 @@ function openProdModal(id) {
 
 function closeProdModal() {
   document.getElementById('prodModal').classList.remove('open');
+  galSession++; galleryBusy = false;
   pendingImg = null;
 }
 
@@ -823,6 +851,67 @@ async function uploadColorImg(input) {
     toast('Upload failed: ' + e.message, 'err');
   }
   imgDiv.classList.remove('loading');
+}
+
+// ── EXTRA PHOTOS ──────────────────────────────────────────────────────
+// Shared by every colour. Each photo is shrunk to 1200px and uploaded to
+// Cloudinary as soon as it is picked; the list is saved with the product.
+
+function renderGallery(status) {
+  const grid = document.getElementById('galGrid');
+  const n = galleryUrls.length;
+  grid.innerHTML = galleryUrls.map((u, i) => `
+    <div class="gal-item">
+      <img src="${esc(u)}" alt="" loading="lazy"/>
+      <span class="gal-num">${i + 1}</span>
+      <button class="gal-x" type="button" title="Remove this photo" onclick="galRemove(${i})">×</button>
+      <div class="gal-move">
+        <button type="button" title="Move earlier" onclick="galMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>◀</button>
+        <button type="button" title="Move later" onclick="galMove(${i},1)" ${i === n - 1 ? 'disabled' : ''}>▶</button>
+      </div>
+    </div>`).join('') + `
+    <div class="gal-add${galleryBusy ? ' busy' : ''}">
+      <span style="font-size:22px;pointer-events:none">＋</span>
+      <span style="pointer-events:none">${esc(status || 'Add photos')}</span>
+      <input type="file" accept="image/*" multiple onchange="galAdd(this)"/>
+    </div>`;
+}
+
+function galMove(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= galleryUrls.length) return;
+  [galleryUrls[i], galleryUrls[j]] = [galleryUrls[j], galleryUrls[i]];
+  renderGallery();
+}
+
+function galRemove(i) {
+  galleryUrls.splice(i, 1);
+  renderGallery();
+}
+
+async function galAdd(input) {
+  const files = Array.from(input.files || []).filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+  const session = galSession;
+  galleryBusy = true;
+  let ok = 0, failed = 0;
+  for (let k = 0; k < files.length; k++) {
+    if (session !== galSession) return;   // form was closed or another product opened
+    renderGallery(`Uploading ${k + 1} of ${files.length}…`);
+    try {
+      const { base64 } = await resizeEncode(files[k]);
+      const url = await uploadToCloudinary(base64);
+      if (session !== galSession) return;
+      galleryUrls.push(url);
+      ok++;
+    } catch (e) {
+      failed++;
+    }
+  }
+  galleryBusy = false;
+  renderGallery();
+  if (failed) toast(`${ok} photo(s) added, ${failed} failed. Try those again.`, 'err');
+  else toast(`${ok} photo(s) added. Tap Save Product to keep them.`, 'ok');
 }
 
 function getSizes() {
@@ -1075,6 +1164,8 @@ async function saveProduct() {
     return;
   }
 
+  if (galleryBusy) { toast('Photos are still uploading. Wait a moment, then save.', 'err'); return; }
+
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
 
@@ -1101,6 +1192,7 @@ async function saveProduct() {
       colors:   getColors(),
       sizes:    getSizes(),
       variants: getVariants(),
+      gallery:  galleryUrls.slice(),
       badge:    document.getElementById('fBadge').value
     };
 
