@@ -136,7 +136,9 @@ select.fc{cursor:pointer}
 /* COLORS */
 .colors-list{display:flex;flex-direction:column;gap:8px}
 .color-row{display:flex;align-items:center;gap:8px}
-.color-row input[type=text]{flex:1}
+.color-row input.fc{flex:1;min-width:0}
+.color-row input.hex-in{width:84px;flex-shrink:0;padding:8px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;text-transform:uppercase;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:#0f0f13;color:#fff}
+.color-row input.hex-in.bad{border-color:#ef4444;background:rgba(239,68,68,.08)}
 .color-row input[type=color]{width:38px;height:36px;padding:2px 4px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:#0f0f13;cursor:pointer;flex-shrink:0}
 .color-rm{width:28px;height:28px;background:rgba(239,68,68,.08);border:none;border-radius:6px;color:#f87171;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .add-color{font-size:11px;color:#60a5fa;background:none;border:none;cursor:pointer;padding:4px 0;text-align:left;margin-top:4px}
@@ -729,10 +731,46 @@ function buildColorsList(colors) {
   document.getElementById('colorsList').innerHTML = colors.map((c, i) => `
     <div class="color-row" data-vk="${nextVk()}">
       <input class="fc" type="text" placeholder="Color name (e.g. Navy)" value="${esc(c.name)}" id="cn${i}" oninput="buildAvailGrid()"/>
-      <input type="color" value="${esc(c.hex || '#000000')}" id="ch${i}" oninput="buildAvailGrid()"/>
+      <input type="color" value="${esc(c.hex || '#000000')}" id="ch${i}" oninput="syncHexFromPicker(this)"/>
+      <input class="hex-in" type="text" maxlength="7" placeholder="#1F2A44" title="Type a colour code, e.g. #1F2A44" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="syncPickerFromHex(this)" onblur="tidyHex(this)"/>
       <div class="color-img" data-img="${esc(c.img||'')}" title="Upload photo for this color">${colorImgHtml(c.img)}</div>
       <button class="color-rm" type="button" onclick="this.closest('.color-row').remove();buildAvailGrid()">×</button>
     </div>`).join('');
+  // Fill each hex box from its picker (the picker cleans up any odd stored value).
+  document.querySelectorAll('#colorsList .color-row').forEach(row => {
+    row.querySelector('.hex-in').value = row.querySelector('input[type=color]').value.toUpperCase();
+  });
+}
+
+// Hex code box <-> colour picker. Accepts "#1F2A44", "1f2a44" or short "#abc".
+// Returns "#rrggbb" in lower case, or null if it isn't a valid colour code.
+function parseHex(v) {
+  let h = String(v || '').trim().replace(/^#/, '');
+  if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map(ch => ch + ch).join('');
+  return /^[0-9a-f]{6}$/i.test(h) ? '#' + h.toLowerCase() : null;
+}
+function syncPickerFromHex(input) {
+  const hex = parseHex(input.value);
+  const full = input.value.trim().replace(/^#/, '').length >= 6;
+  // Only show red once they've typed a full-length code that's wrong,
+  // or anything that isn't 0-9 / A-F.
+  const bad = !hex && (full || /[^#0-9a-f]/i.test(input.value.trim()));
+  input.classList.toggle('bad', bad);
+  if (hex) {
+    input.closest('.color-row').querySelector('input[type=color]').value = hex;
+    buildAvailGrid();
+  }
+}
+function tidyHex(input) {
+  const hex = parseHex(input.value);
+  if (hex) { input.value = hex.toUpperCase(); input.classList.remove('bad'); }
+  else if (input.value.trim()) input.classList.add('bad');
+}
+function syncHexFromPicker(picker) {
+  const box = picker.closest('.color-row').querySelector('.hex-in');
+  box.value = picker.value.toUpperCase();
+  box.classList.remove('bad');
+  buildAvailGrid();
 }
 
 function addColorRow() {
@@ -741,10 +779,12 @@ function addColorRow() {
   div.dataset.vk = nextVk();
   div.innerHTML = `
     <input class="fc" type="text" placeholder="Color name" oninput="buildAvailGrid()"/>
-    <input type="color" value="#888888" oninput="buildAvailGrid()"/>
+    <input type="color" value="#888888" oninput="syncHexFromPicker(this)"/>
+    <input class="hex-in" type="text" maxlength="7" placeholder="#1F2A44" title="Type a colour code, e.g. #1F2A44" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="syncPickerFromHex(this)" onblur="tidyHex(this)"/>
     <div class="color-img" data-img="" title="Upload photo for this color"><span style="pointer-events:none">📷</span><input type="file" accept="image/*" onchange="uploadColorImg(this)"/></div>
     <button class="color-rm" type="button" onclick="this.closest('.color-row').remove();buildAvailGrid()">×</button>`;
   document.getElementById('colorsList').appendChild(div);
+  div.querySelector('.hex-in').value = '#888888';
   buildAvailGrid();
 }
 
@@ -753,7 +793,7 @@ function addColorRow() {
 function getColorRows() {
   return Array.from(document.querySelectorAll('#colorsList .color-row')).map(row => ({
     vk:   row.dataset.vk || '',
-    name: row.querySelector('input[type=text]').value.trim(),
+    name: row.querySelector('input.fc').value.trim(),
     hex:  row.querySelector('input[type=color]').value,
     img:  row.querySelector('.color-img').dataset.img || ''
   })).filter(c => c.name);
@@ -1023,6 +1063,12 @@ async function saveProduct() {
   const price = parseFloat(document.getElementById('fPrice').value);
   if (!name)        { toast('Product name is required', 'err'); return; }
   if (isNaN(price)) { toast('Price is required', 'err'); return; }
+  const badHex = Array.from(document.querySelectorAll('#colorsList .hex-in')).find(b => !parseHex(b.value));
+  if (badHex) {
+    badHex.classList.add('bad'); badHex.focus();
+    toast('Colour code must look like #1F2A44 (6 characters, 0-9 and A-F)', 'err');
+    return;
+  }
 
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
