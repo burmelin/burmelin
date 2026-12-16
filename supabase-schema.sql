@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS subscribers (
 -- Columns added after the original tables were created.
 ALTER TABLE products ADD COLUMN IF NOT EXISTS variants jsonb DEFAULT '{}'::jsonb;
 ALTER TABLE orders   ADD COLUMN IF NOT EXISTS email    text  DEFAULT '';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS fabric   text  DEFAULT '';  -- e.g. "100% Linen"
 UPDATE products SET variants = '{}'::jsonb WHERE variants IS NULL;
 
 -- ── THE `variants` COLUMN ───────────────────────────────────
