@@ -1249,7 +1249,7 @@ function showModalPhotos(p,firstImg){
   img.style.display=modalGalOn?'none':'';
   box.style.display=modalGalOn?'':'none';
   if(!modalGalOn){img.src=firstImg;return;}
-  if(!modalGal)modalGal=BGallery.create(box,{imgClass:'modal-main-img',thumbs:'desktop',alt:p.name});
+  if(!modalGal)modalGal=BGallery.create(box,{imgClass:'modal-main-img',thumbs:true,peek:true,alt:p.name});
   modalGal.set(BGallery.photoList(firstImg||p.img,extra),p.name);
 }
 function showColorPhoto(src){
