@@ -94,6 +94,7 @@ button{cursor:pointer;font-family:inherit}
 .prod-desc{font-size:14px;color:var(--muted);line-height:1.8;margin-bottom:28px}
 .prod-fabric{font-size:13px;color:var(--ink);margin:-16px 0 28px;letter-spacing:.02em}
 .prod-fabric strong{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.12em;color:var(--muted);margin-right:6px}
+.prod-craft{margin:-8px 0 0;border-top:1px solid var(--line)}.prod-craft summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:15px 2px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);-webkit-tap-highlight-color:transparent}.prod-craft summary::-webkit-details-marker{display:none}.prod-craft summary::after{content:'+';font-size:18px;font-weight:300;color:var(--muted);line-height:1}.prod-craft[open] summary::after{content:'\2212'}.prod-craft ul{list-style:none;margin:0;padding:0 2px 16px}.prod-craft li{position:relative;padding:5px 0 5px 18px;font-size:13px;color:var(--ink);line-height:1.5}.prod-craft li::before{content:'';position:absolute;left:2px;top:12px;width:8px;height:1px;background:var(--gold)}
 
 .prod-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
 .prod-colors{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}
@@ -317,6 +318,12 @@ src="https://www.facebook.com/tr?id=1016610101191905&ev=PageView&noscript=1"
             </button>
           </div>
 
+          <!-- CRAFTSMANSHIP & DETAILS (per product, set in admin; hidden when empty) -->
+          <details class="prod-craft" id="prodCraft" style="display:none">
+            <summary>Craftsmanship &amp; Details</summary>
+            <ul id="prodCraftList"></ul>
+          </details>
+
           <!-- TRUST BADGES -->
           <div class="prod-trust">
             <div class="prod-trust-row">
@@ -538,6 +545,12 @@ function renderProduct() {
   document.getElementById('prodPrice').textContent      = '฿' + p.price.toLocaleString();
   document.getElementById('prodDesc').textContent       = p.description || '';
   document.getElementById('detailsBody').textContent    = p.description || 'Premium quality garment from BURMELIN.';
+  const craft = Array.isArray(p.details) ? p.details.filter(Boolean) : [];
+  if (craft.length) {
+    const list = document.getElementById('prodCraftList');
+    craft.forEach(t => { const li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
+    document.getElementById('prodCraft').style.display = '';
+  }
   if (p.fabric) {
     document.getElementById('prodFabricText').textContent = p.fabric;
     document.getElementById('prodFabric').style.display = '';

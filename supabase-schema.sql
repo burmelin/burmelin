@@ -58,6 +58,7 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS variants jsonb DEFAULT '{}'::jsonb
 ALTER TABLE orders   ADD COLUMN IF NOT EXISTS email    text  DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS fabric   text  DEFAULT '';  -- e.g. "100% Linen"
 ALTER TABLE products ADD COLUMN IF NOT EXISTS gallery  jsonb NOT NULL DEFAULT '[]'::jsonb;  -- extra photos (angles, close-ups, model), shared by all colours
+ALTER TABLE products ADD COLUMN IF NOT EXISTS details  jsonb NOT NULL DEFAULT '[]'::jsonb;  -- "Craftsmanship & Details" points, one string each
 UPDATE products SET variants = '{}'::jsonb WHERE variants IS NULL;
 
 -- ── THE `variants` COLUMN ───────────────────────────────────
