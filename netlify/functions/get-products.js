@@ -48,6 +48,8 @@ function optimiseProduct(p) {
   }
   // Extra photos (angles, close-ups, model shots), shared by all colours.
   out.gallery = Array.isArray(p.gallery) ? p.gallery.filter(u => typeof u === 'string' && u).map(optimise) : [];
+  // "Craftsmanship & Details" points (one short line each), set per product in admin.
+  out.details = Array.isArray(p.details) ? p.details.filter(d => typeof d === 'string' && d.trim()).map(d => d.trim()) : [];
   return out;
 }
 

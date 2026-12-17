@@ -535,6 +535,11 @@ body.locked .toast-ct{bottom:calc(var(--sb) + 84px)}
             <label for="fDesc">Description</label>
             <textarea class="fc" id="fDesc" placeholder="Product description…"></textarea>
           </div>
+          <div class="fg span2">
+            <label for="fDetails">Craftsmanship &amp; Details</label>
+            <textarea class="fc" id="fDetails" rows="8" style="min-height:230px" placeholder="One point per line, e.g.&#10;100% linen outer fabric&#10;Covered interior seams"></textarea>
+            <div class="sec-help" style="margin-top:6px">One point per line. Shown as a tap-to-open list under Add to Cart. Leave empty to hide it.</div>
+          </div>
         </div>
       </div>
 
@@ -931,6 +936,7 @@ function openProdModal(id) {
   document.getElementById('fBadge').value  = p ? (p.badge || '') : '';
   document.getElementById('fDesc').value   = p ? (p.description || p.desc || '') : '';
   document.getElementById('fFabric').value = p ? (p.fabric || '') : '';
+  document.getElementById('fDetails').value = (p && Array.isArray(p.details)) ? p.details.join('\n') : '';
   document.getElementById('fSizes').value  = p ? (p.sizes || []).join(', ') : '';
   document.getElementById('imgInput').value = '';
   document.getElementById('delProdBtn').style.display = p ? '' : 'none';
@@ -1452,6 +1458,7 @@ async function saveProduct() {
       price,
       description: document.getElementById('fDesc').value.trim(),
       fabric: document.getElementById('fFabric').value.trim(),
+      details: document.getElementById('fDetails').value.split('\n').map(s => s.replace(/^[\s•*\-–]+/, '').trim()).filter(Boolean).slice(0, 20),
       cat:    document.getElementById('fCat').value,
       img:    imgUrl,
       active: document.getElementById('fActive').value === 'true',
