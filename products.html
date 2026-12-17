@@ -137,7 +137,7 @@ button{cursor:pointer;font-family:inherit}
 /* ── MODAL ── */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .3s}
 .modal-overlay.open{opacity:1;pointer-events:all}
-.modal{background:var(--white);width:100%;max-width:880px;max-height:90vh;overflow-y:auto;border-radius:var(--r-lg);transform:scale(.96) translateY(16px);transition:transform .35s cubic-bezier(.22,.68,0,1.2);position:relative;box-shadow:var(--shadow-lg)}
+.modal{background:var(--white);width:100%;max-width:880px;max-height:90vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:var(--r-lg);transform:scale(.96) translateY(16px);transition:transform .35s cubic-bezier(.22,.68,0,1.2);position:relative;box-shadow:var(--shadow-lg)}
 .modal-overlay.open .modal{transform:scale(1) translateY(0)}
 .modal-inner{display:grid;grid-template-columns:1fr 1fr}
 .modal-gallery{background:var(--cream);border-radius:var(--r-lg) 0 0 var(--r-lg);overflow:hidden}
@@ -159,7 +159,7 @@ button{cursor:pointer;font-family:inherit}
 .modal-size{padding:9px 16px;border:1.5px solid var(--line);border-radius:var(--r-sm);font-size:13px;font-weight:600;background:var(--cream);cursor:pointer;transition:all .2s}
 .modal-size:hover{border-color:var(--navy);color:var(--navy)}
 .modal-size.active{background:var(--navy);color:white;border-color:var(--navy)}
-.modal-close{position:absolute;top:16px;right:16px;width:34px;height:34px;background:var(--cream);border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);box-shadow:var(--shadow-sm)}
+.modal-close{position:sticky;top:16px;z-index:20;margin:16px 16px -50px auto;width:34px;height:34px;background:var(--cream);border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);box-shadow:var(--shadow-sm)}
 .modal-actions{display:flex;flex-direction:column;gap:10px;margin-top:auto}
 
 /* ── BTN ── */
@@ -207,7 +207,7 @@ button{cursor:pointer;font-family:inherit}
 
 /* ── RESPONSIVE ── */
 @media(max-width:1100px){.products-grid{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:768px){.products-grid{grid-template-columns:repeat(2,1fr)}.modal-overlay{padding:0;align-items:flex-end}.modal{border-radius:var(--r-lg) var(--r-lg) 0 0;max-height:95svh;width:100%;transform:translateY(100%)}.modal-overlay.open .modal{transform:translateY(0)}.modal::before{content:'';display:block;width:36px;height:4px;background:rgba(0,0,0,.15);border-radius:4px;margin:10px auto 0}.modal-inner{grid-template-columns:1fr}.modal-gallery{border-radius:0}.modal-main-img{aspect-ratio:3/4;max-height:48svh;object-fit:contain;background:var(--cream)}.modal-body{padding:20px 16px}.modal-close{top:12px;right:12px}.toolbar-inner{gap:8px}.price-wrap{display:none}}
+@media(max-width:768px){.products-grid{grid-template-columns:repeat(2,1fr)}.modal-overlay{padding:max(env(safe-area-inset-top),16px) 0 0;align-items:flex-end}.modal{border-radius:var(--r-lg) var(--r-lg) 0 0;max-height:min(92svh,100%);width:100%;transform:translateY(100%)}.modal-overlay.open .modal{transform:translateY(0)}.modal::before{content:'';display:block;width:36px;height:4px;background:rgba(0,0,0,.15);border-radius:4px;margin:10px auto 0}.modal-inner{grid-template-columns:1fr}.modal-gallery{border-radius:0}.modal-main-img{aspect-ratio:3/4;max-height:48svh;object-fit:contain;background:var(--cream)}.modal-body{padding:20px 16px}.modal-close{top:12px;margin:12px 12px -50px auto;width:38px;height:38px;background:rgba(255,255,255,.94)}.toolbar-inner{gap:8px}.price-wrap{display:none}}
 @media(max-width:480px){.products-grid{grid-template-columns:repeat(2,1fr)}.cart-sidebar{width:100%;border-radius:0}.product-quick{opacity:1!important;transform:translateY(0)!important;font-size:10px;padding:10px}.product-wish{opacity:1!important;transform:scale(1)!important}.modal-size{padding:7px 11px;font-size:12px}}
 
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -429,6 +429,7 @@ src="https://www.facebook.com/tr?id=1016610101191905&ev=PageView&noscript=1"
 <div class="toast" id="toast"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span id="toastMsg"> Added to cart</span></div>
 
 <script src="/gallery.js"></script>
+<script src="/sheet.js"></script>
 <script>
 
 
@@ -683,7 +684,7 @@ function openModal(index){
     msg+='Delivery Address:';
     window.open('https://wa.me/66642071080?text='+encodeURIComponent(msg),'_blank');
   };
-  document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('modalOverlay').classList.add('open');if(window.BSheet)BSheet.opened();
 }
 // Rebuilt whenever the colour changes, since availability is per colour.
 function renderModalSizes(){
@@ -735,7 +736,7 @@ function selectSize(size,btn){
   selectedSize=size;document.querySelectorAll('.modal-size').forEach(s=>s.classList.remove('active'));btn.classList.add('active');
   renderModalSizes();
 }
-function closeModal(){document.getElementById('modalOverlay').classList.remove('open')}
+function closeModal(){const o=document.getElementById('modalOverlay');if(!o.classList.contains('open'))return;o.classList.remove('open');if(window.BSheet)BSheet.closed()}
 function handleModalClick(e){if(e.target===document.getElementById('modalOverlay'))closeModal()}
 function openSizeGuideForProduct(){
   const cat=document.getElementById('modalCat').textContent.trim();
