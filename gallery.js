@@ -14,7 +14,7 @@
 
   const css = `
 .bg-wrap{position:relative;width:100%;height:100%}
-.bg-track{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.bg-track{position:relative;display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
 .bg-track::-webkit-scrollbar{display:none}
 .bg-slide{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center}
 .bg-slide img{display:block}
@@ -31,6 +31,19 @@
 .bg-thumb.on{border-color:#0054A5}
 .bg-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 @media(hover:none){.bg-arrow{display:none}}
+.bg-hint{display:none}
+@media(max-width:768px){
+.bg-peek .bg-track{height:auto;gap:8px;padding:0 16px;scroll-padding:0 16px}
+.bg-peek .bg-track::after{content:'';flex:0 0 8px}
+.bg-peek .bg-slide{flex:0 0 auto;width:min(80vw,38svh);aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#fff}
+.bg-peek .bg-slide img{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}
+.bg-peek .bg-count{display:none!important}
+.bg-peek .bg-dots{display:none!important}
+.bg-peek+.bg-thumbs{gap:6px;padding:10px 16px 0}
+.bg-peek+.bg-thumbs .bg-thumb{width:44px;height:56px}
+.bg-hint{display:block;padding:8px 16px 12px;font-size:12px;color:#6b6b6b;letter-spacing:.02em}
+.bg-hint b{color:#1a1a1a;font-weight:700}
+}
 @media(max-width:900px){.bg-thumbs.bg-desktop{display:none}}
 @media(min-width:901px){.bg-dots{display:none}}
 `;
@@ -49,7 +62,7 @@
     opts = opts || {};
     box.innerHTML = '';
     const wrap = document.createElement('div');
-    wrap.className = 'bg-wrap';
+    wrap.className = 'bg-wrap' + (opts.peek ? ' bg-peek' : '');
     const track = document.createElement('div');
     track.className = 'bg-track';
     const prev = document.createElement('button');
@@ -72,15 +85,37 @@
       if (opts.thumbs === 'desktop') thumbs.classList.add('bg-desktop');
       if (!opts.thumbsBox) box.appendChild(thumbs);
     }
+    // Phone pop-ups: a short line under the small photos, e.g. "Photo 1 of 12 · swipe for more".
+    let hint = null;
+    if (opts.peek) {
+      hint = document.createElement('div');
+      hint.className = 'bg-hint';
+      box.appendChild(hint);
+    }
 
     let urls = [];
     let current = 0;
 
-    function width() { return track.clientWidth || 1; }
+    // Where slide i sits in the scrolling strip (works for full-width slides
+    // and for the narrower phone slides that let the next photo peek in).
+    function slideLeft(i) {
+      const s = track.children[i], first = track.children[0];
+      return s && first ? s.offsetLeft - first.offsetLeft : 0;
+    }
+    function nearest() {
+      const x = track.scrollLeft;
+      if (x >= track.scrollWidth - track.clientWidth - 2) return urls.length - 1;
+      let best = 0;
+      for (let k = 1; k < urls.length; k++) {
+        if (Math.abs(slideLeft(k) - x) < Math.abs(slideLeft(best) - x)) best = k;
+      }
+      return best;
+    }
 
     function mark(i) {
       current = i;
       count.textContent = (i + 1) + ' / ' + urls.length;
+      if (hint) hint.innerHTML = '<b>Photo ' + (i + 1) + ' of ' + urls.length + '</b>' + (i < urls.length - 1 ? ' · swipe for more' : '');
       dots.querySelectorAll('.bg-dot').forEach((d, k) => d.classList.toggle('on', k === i));
       if (thumbs) {
         thumbs.querySelectorAll('.bg-thumb').forEach((t, k) => t.classList.toggle('on', k === i));
@@ -95,7 +130,7 @@
 
     function go(i, instant) {
       i = Math.max(0, Math.min(urls.length - 1, i));
-      track.scrollTo({ left: i * width(), behavior: instant ? 'auto' : 'smooth' });
+      track.scrollTo({ left: slideLeft(i), behavior: instant ? 'auto' : 'smooth' });
       mark(i);
     }
 
@@ -103,7 +138,7 @@
     track.addEventListener('scroll', () => {
       clearTimeout(t);
       t = setTimeout(() => {
-        const i = Math.round(track.scrollLeft / width());
+        const i = nearest();
         if (i !== current) mark(i);
       }, 60);
     }, { passive: true });
@@ -147,7 +182,8 @@
         }
       });
       const many = urls.length > 1;
-      count.style.display = many && urls.length > 12 ? '' : 'none';
+      count.style.display = many && (opts.peek || urls.length > 12) ? '' : 'none';
+      if (hint) hint.style.display = many ? '' : 'none';
       dots.style.display = many && urls.length <= 12 ? '' : 'none';
       prev.style.display = next.style.display = many ? '' : 'none';
       if (thumbs) thumbs.style.display = many ? '' : 'none';
