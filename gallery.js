@@ -18,7 +18,7 @@
 .bg-track::-webkit-scrollbar{display:none}
 .bg-slide{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center}
 .bg-slide img{display:block}
-.bg-arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.15);color:#1a1a1a;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .2s;z-index:2}
+.bg-arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.15);color:#111118;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .2s;z-index:2}
 .bg-wrap:hover .bg-arrow{opacity:1}
 .bg-arrow:disabled{opacity:0!important;pointer-events:none}
 .bg-prev{left:12px}.bg-next{right:12px}
@@ -42,7 +42,7 @@
 .bg-peek+.bg-thumbs{gap:6px;padding:10px 16px 0}
 .bg-peek+.bg-thumbs .bg-thumb{width:44px;height:56px}
 .bg-hint{display:block;padding:8px 16px 12px;font-size:12px;color:#6b6b6b;letter-spacing:.02em}
-.bg-hint b{color:#1a1a1a;font-weight:700}
+.bg-hint b{color:#111118;font-weight:700}
 }
 @media(max-width:900px){.bg-thumbs.bg-desktop{display:none}}
 @media(min-width:901px){.bg-dots{display:none}}
